@@ -1,6 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "${mod_license}"
+issueTrackerURL = "https://github.com/MityaKr/RYSCore/issues"
 
 [[mixins]]
 config = "ryscore.mixins.json"
@@ -10,9 +11,19 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
+displayURL = "https://github.com/MityaKr/RYSCore"
+logoFile = "ryscore.png"
+logoBlur = false
 description = '''
-Shared themes and UI for the RYS mod family: RYSIndex, RYSQuests and others.
+Shared library of the RYS mod family: themes, windows and widgets, notifications, the button panel, the action wheel and the contracts the family mods use to work together. Adds nothing to the game by itself; install it next to RYSQuests, RYSIndex, RYSMap, RYSClaims, RYSTeams or RYSHelm.
 '''
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,21.2)"
+ordering = "NONE"
+side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"

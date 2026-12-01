@@ -13,6 +13,20 @@ neoForge {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
     }
+    // Ядро одно, без модов семьи (02.12, отдельный проект на CurseForge): мир на сервере, потом клиент входит в него.
+    // gradlew :neoforge:runServer, затем скопировать run-server/world в run/saves/world и gradlew :neoforge:runClient
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+            if (project.findProperty('quickPlay') != null) programArguments.addAll '--quickPlaySingleplayer', project.findProperty('quickPlay').toString()
+        }
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+        }
+    }
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main

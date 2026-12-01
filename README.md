@@ -4,7 +4,7 @@
 
 ![The same window in the three themes: Slate, Glass and Vanilla Refined](docs/themes.png)
 
-**The shared core of the RYS family of mods** for Minecraft 1.21.1 on NeoForge. It adds nothing to the game by itself. Every family mod (RYSQuests, RYSIndex, RYSMap, RYSClaims, RYSTeams, RYSHelm) bundles it in its jar, so players never install it separately. When a modpack has several family mods with different core versions, the loader picks the newest one.
+**The shared core of the RYS family of mods** for Minecraft 1.21.1 on NeoForge. It adds nothing to the game by itself. Since 1.19.0 it is a separate library mod: every family mod (RYSQuests, RYSIndex, RYSMap, RYSClaims, RYSTeams, RYSHelm) requires it, so put the RYSCore jar into `mods` next to them. One core serves all family mods in a modpack. Download: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ryscore).
 
 This repository is for mod and modpack authors.
 
@@ -44,7 +44,7 @@ Author: MityaYS, RepkaWorks.
 
 ## По-русски
 
-**Общее ядро семьи модов RYS** для Minecraft 1.21.1 на NeoForge. Само ничего не добавляет в игру. Оно вложено в jar каждого мода семьи (RYSQuests, RYSIndex, RYSMap, RYSClaims, RYSTeams, RYSHelm), отдельно ставить его не нужно. Если в сборке несколько модов семьи с разными версиями ядра, загрузчик берёт самую новую.
+**Общее ядро семьи модов RYS** для Minecraft 1.21.1 на NeoForge. Само ничего не добавляет в игру. С версии 1.19.0 это отдельный мод-библиотека: его требует каждый мод семьи (RYSQuests, RYSIndex, RYSMap, RYSClaims, RYSTeams, RYSHelm), поэтому jar RYSCore кладётся в `mods` рядом с ними. Одно ядро обслуживает все моды семьи в сборке. Скачать: [CurseForge](https://www.curseforge.com/minecraft/mc-mods/ryscore).
 
 Этот репозиторий для авторов модов и сборок.
 
