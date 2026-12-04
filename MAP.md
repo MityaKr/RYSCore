@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-04. Руками не править: после структурных правок пересобрать.
 
-Java: 96 файлов, 18010 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 98 файлов, 18164 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 96 файлов, 18010 строк. Модули gradle: `common`. Пере
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 566 файлов
+- `common/` — 567 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 415 файлов
-- `repo/` — 620 файлов
+- `neoforge/` — 412 файлов
+- `repo/` — 650 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -60,12 +60,16 @@ Java: 96 файлов, 18010 строк. Модули gradle: `common`. Пере
 - `Perms` 172 — Узлы прав сервера для модов семьи (1.14, план Essentials 5.1).
 - `Roles` 177 — Роли сервера для модов семьи (1.14, план Essentials 5.1): оператор, модератор, игрок.
 
-**scene** (6)
+**quest** (1)
+- `QuestsApi` 105 — Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests.
+
+**scene** (7)
 - `BlockScene` 81 — Неизменяемая блоковая структура для SceneView.
 - `SceneHooks` 47 — Связь сцены с загрузчиком.
 - `SceneLevel` 101 — Мир сцены для построения геометрии: соседей знает, свет полный, биом равнины.
 - `SceneMesh` 261 — Геометрия одного вида сцены: сначала в памяти, после загрузки в буферах видеокарты.
 - `SceneView` 242 — Вид блоковой структуры внутри прямоугольника окна.
+- `StructurePreview` 49 — Превью многоблочной структуры в рецепте (1.21).
 - `WorldMesh` 164 — Блоковая сцена, нарисованная прямо в мире на своём месте (с 1.20): голограмма постройки, призрак структуры.
 
 **team** (2)
