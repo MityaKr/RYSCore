@@ -15,11 +15,13 @@ public final class BlockScene {
     private final Map<BlockPos, BlockState> blocks;
     private final Vec3i size;
     private final Map<Item, Integer> counts;
+    private final BlockPos origin;
 
-    private BlockScene(Map<BlockPos, BlockState> blocks, Vec3i size, Map<Item, Integer> counts) {
+    private BlockScene(Map<BlockPos, BlockState> blocks, Vec3i size, Map<Item, Integer> counts, BlockPos origin) {
         this.blocks = blocks;
         this.size = size;
         this.counts = counts;
+        this.origin = origin;
     }
 
     /** Координаты сдвигаются так, чтобы минимальный угол стал нулём; воздух отбрасывается. */
@@ -51,7 +53,8 @@ public final class BlockScene {
         tally.entrySet().stream()
             .sorted(Map.Entry.<Item, Integer>comparingByValue().reversed())
             .forEach(e -> sorted.put(e.getKey(), e.getValue()));
-        return new BlockScene(Collections.unmodifiableMap(shifted), size, Collections.unmodifiableMap(sorted));
+        BlockPos origin = shifted.isEmpty() ? BlockPos.ZERO : new BlockPos(minX, minY, minZ);
+        return new BlockScene(Collections.unmodifiableMap(shifted), size, Collections.unmodifiableMap(sorted), origin);
     }
 
     public Map<BlockPos, BlockState> blocks() {
@@ -60,6 +63,14 @@ public final class BlockScene {
 
     public Vec3i size() {
         return size;
+    }
+
+    /**
+     * Где в исходных координатах лежал нулевой угол сцены (с 1.20): блок сцены {@code p} стоял в {@code origin + p}.
+     * Для {@link WorldMesh}, который рисует сцену в мире на её настоящем месте. У пустой сцены ноль.
+     */
+    public BlockPos origin() {
+        return origin;
     }
 
     /** Сколько блоков каждого предмета, по убыванию. Блоки без предмета не считаются. */

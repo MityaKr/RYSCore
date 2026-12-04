@@ -210,6 +210,45 @@ final class SceneMesh implements AutoCloseable {
         VertexBuffer.unbind();
     }
 
+    /**
+     * Призрак в мире ({@link WorldMesh}): каждый слой со своим состоянием, но со смешиванием, без записи глубины и с
+     * множителем цвета {@code ColorModulator} у шейдеров блоков. Сдвиг сцены от камеры идёт через {@code CHUNK_OFFSET},
+     * как у чанков игры: матрица вида остаётся матрицей камеры. {@code occlude}: сначала проход только глубины, тогда
+     * видна лишь ближняя поверхность призрака, без задних стенок сквозь передние.
+     */
+    void drawGhost(Matrix4f modelView, Matrix4f projection, float ox, float oy, float oz, float r, float g, float b, float a, boolean occlude) {
+        if (occlude) {
+            for (Uploaded layer : layers) ghostPass(layer, modelView, projection, ox, oy, oz, 1f, 1f, 1f, 1f, true);
+        }
+        for (Uploaded layer : layers) ghostPass(layer, modelView, projection, ox, oy, oz, r, g, b, a, false);
+        VertexBuffer.unbind();
+    }
+
+    private static void ghostPass(Uploaded layer, Matrix4f modelView, Matrix4f projection, float ox, float oy, float oz,
+                                  float r, float g, float b, float a, boolean depthOnly) {
+        layer.type.setupRenderState();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(depthOnly);
+        if (depthOnly) RenderSystem.colorMask(false, false, false, false);
+        RenderSystem.setShaderColor(r, g, b, a);
+        ShaderInstance shader = RenderSystem.getShader();
+        try {
+            if (shader != null) {
+                if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(ox, oy, oz);
+                layer.buffer.bind();
+                layer.buffer.drawWithShader(modelView, projection, shader);
+                if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0f, 0f, 0f);
+            }
+        } finally {
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            if (depthOnly) RenderSystem.colorMask(true, true, true, true);
+            layer.type.clearRenderState();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
+    }
+
     @Override
     public void close() {
         layers.forEach(l -> l.buffer.close());
