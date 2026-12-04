@@ -204,6 +204,7 @@ DockButton.builder("rysquests_book").label(Component.translatable("rysquests.doc
 | `action.Answers` | клавиши «Принять» Y и «Отказать» N для уведомлений всех модов (`Notice.accept`, `Notice.decline`) |
 | `perm.Perms`, `perm.Roles` | узлы прав сервера через PermissionAPI и роли оператор, модератор, игрок (1.14) |
 | `travel.TravelApi` | перемещения игроков (1.14, предварительный), реализует RYSMap |
+| `quest.QuestsApi` | задания книги из кода (1.21, предварительный): именованные счётчики и прогресс задачи по владельцу, реализует RYSQuests |
 | `migrate.Migrations`, `migrate.Snbt` | переезд с FTB (1.11): шаги модов по порядку, флаг сборки, копия, отметки, отчёт, команды `/rys migrate`; читатель SNBT файлов FTB |
 
 Следующие кандидаты, когда понадобятся второму моду: доска поверх мира (сейчас `runtime/Board.java` в RYSIndex), разметка `[[item:…]]`, интерфейс «показать рецепт».
