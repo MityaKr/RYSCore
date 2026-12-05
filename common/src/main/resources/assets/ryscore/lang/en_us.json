@@ -108,5 +108,17 @@
   "ryscore.migrate.status.done_partial": "done partially %s",
   "ryscore.migrate.status.partial": "partial %s, will repeat on start: %s",
   "ryscore.migrate.status.failed": "failed %s: %s",
-  "ryscore.migrate.status.step": "%s (%s): %s"
+  "ryscore.migrate.status.step": "%s (%s): %s",
+  "ryscore.hud.title": "HUD layout",
+  "ryscore.hud.short": "HUD",
+  "ryscore.hud.empty": "Nothing to arrange yet: elements show up here once their mods put them on screen.",
+  "ryscore.hud.map": "The map takes the \"%s\" corner, elements keep clear of its area. Change the map corner in its settings.",
+  "ryscore.hud.corner.top_left": "Top left",
+  "ryscore.hud.corner.top_right": "Top right",
+  "ryscore.hud.corner.bottom_left": "Bottom left",
+  "ryscore.hud.corner.bottom_right": "Bottom right",
+  "ryscore.hud.element.stickers": "Recipe stickers",
+  "ryscore.hud.element.pinned_quests": "Pinned quests",
+  "ryscore.hud.element.invites": "Invites",
+  "ryscore.hud.element.team_card": "Team card"
 }

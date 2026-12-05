@@ -24,6 +24,8 @@ final class UiConfig {
     Anchors.Corner mapCorner = Anchors.Corner.TOP_RIGHT;
     int mapPercent = 25;
     Map<Anchors.Element, Anchors.Corner> corners = new EnumMap<>(Anchors.Element.class);
+    /** Углы виджетов модов по id (1.23, {@link Anchors.Widget}). */
+    Map<String, Anchors.Corner> widgets = new java.util.LinkedHashMap<>();
     /** Звук уведомлений семьи и его громкость в процентах: по умолчанию включён и обычной громкости. */
     boolean noticeSound = true;
     int noticeVolume = 100;
@@ -50,6 +52,9 @@ final class UiConfig {
             }
             if (instance == null) instance = new UiConfig();
             if (instance.corners == null) instance.corners = new EnumMap<>(Anchors.Element.class);
+            if (instance.widgets == null) instance.widgets = new java.util.LinkedHashMap<>();
+            instance.widgets.values().removeIf(java.util.Objects::isNull);
+            instance.corners.values().removeIf(java.util.Objects::isNull);
         }
         return instance;
     }

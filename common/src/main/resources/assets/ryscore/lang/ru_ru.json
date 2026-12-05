@@ -108,5 +108,17 @@
   "ryscore.migrate.status.done_partial": "сделан частично %s",
   "ryscore.migrate.status.partial": "частично %s, повторится при запуске: %s",
   "ryscore.migrate.status.failed": "сбой %s: %s",
-  "ryscore.migrate.status.step": "%s (%s): %s"
+  "ryscore.migrate.status.step": "%s (%s): %s",
+  "ryscore.hud.title": "Расположение HUD",
+  "ryscore.hud.short": "HUD",
+  "ryscore.hud.empty": "Пока нечего расставлять: элементы появятся здесь, когда их моды покажут их на экране.",
+  "ryscore.hud.map": "Карта занимает угол «%s», элементы обходят её зону. Угол карты меняется в её настройках.",
+  "ryscore.hud.corner.top_left": "Вверху слева",
+  "ryscore.hud.corner.top_right": "Вверху справа",
+  "ryscore.hud.corner.bottom_left": "Внизу слева",
+  "ryscore.hud.corner.bottom_right": "Внизу справа",
+  "ryscore.hud.element.stickers": "Стикеры рецептов",
+  "ryscore.hud.element.pinned_quests": "Закреплённые квесты",
+  "ryscore.hud.element.invites": "Приглашения",
+  "ryscore.hud.element.team_card": "Карточка команды"
 }

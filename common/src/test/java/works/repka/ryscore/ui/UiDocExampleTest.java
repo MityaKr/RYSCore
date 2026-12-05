@@ -20,6 +20,7 @@ class UiDocExampleTest {
         assertEquals(25, c.mapPercent);
         assertEquals(Anchors.Corner.TOP_LEFT, c.corners.get(Anchors.Element.PINNED_QUESTS));
         assertEquals(Anchors.Corner.BOTTOM_RIGHT, c.corners.get(Anchors.Element.INVITES));
+        assertEquals(Anchors.Corner.BOTTOM_LEFT, c.widgets.get("mymod:flow_board"));
         assertTrue(c.noticeSound);
         assertEquals(100, c.noticeVolume);
         assertEquals(Notices.Place.RIGHT, c.noticePlace);
@@ -34,5 +35,6 @@ class UiDocExampleTest {
         assertEquals(Anchors.Corner.TOP_RIGHT, c.mapCorner);
         assertEquals(100, c.noticeVolume);
         assertTrue(c.seen.contains(Onboarding.KEYS));
+        assertNotNull(c.widgets, "файл без widgets: пустая карта");
     }
 }

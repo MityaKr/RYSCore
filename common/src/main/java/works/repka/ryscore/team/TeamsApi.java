@@ -18,6 +18,14 @@ import works.repka.ryscore.RYSCore;
 /**
  * Команды для модов семьи. Вызывается на сервере. Пока RYSTeams не установлен, каждый игрок играет соло:
  * его команда имеет тот же UUID, что и он сам, поэтому код модов не ветвится.
+ *
+ * <pre>{@code
+ * TeamsApi.listen(new TeamsApi.Listener() {
+ *     public void onCreated(UUID team, UUID founder) { Nodes.bindFreeNode(team); }   // с 1.23
+ *     public void onDisbanded(UUID team) { Nodes.release(team); }
+ * });
+ * boolean frozen = !TeamsApi.get().anyOnline(team);                                 // с 1.23
+ * }</pre>
  */
 public interface TeamsApi {
     /** Запись ленты команды: источник (например {@code rysquests:quests}), текст и значок-предмет. */
@@ -55,6 +63,14 @@ public interface TeamsApi {
 
         /** Имя, цвет или значок команды изменились: подписи и палитры перечитывают {@link #name} и {@link #color}. С 1.11. */
         default void onRenamed(UUID team) {}
+
+        /**
+         * Команда появилась (1.23): игрок создал её, сервер завёл общую команду, команды перенесены из FTB или лидер
+         * восстановил распущенную (тогда id прежний, после {@link #onDisbanded}). К вызову участники уже в команде и
+         * {@link #members} их отдаёт. {@code founder}: кто создал или восстановил, null для команд сервера и переноса.
+         * Отмена слияния сюда не приходит, для неё {@link #onMergeUndone}. Соло-команды не создаются и не сообщаются.
+         */
+        default void onCreated(UUID team, @Nullable UUID founder) {}
     }
 
     /** Роли команды от старшей к младшей: значения {@link #roleOf} и {@link #registerPermission}. С 1.11. */
@@ -118,6 +134,24 @@ public interface TeamsApi {
 
     /** Пинг команде в мировых координатах: сюда, опасно, ресурс, помогите. */
     default void ping(UUID team, String dimension, int x, int y, int z, String kind, String by) {}
+
+    /**
+     * Участники команды, которые сейчас на сервере (1.23): заморозить или разбудить командное состояние, кому показать
+     * событие. Соло: сам игрок, если он в сети. По умолчанию {@link #members} сверяется со списком игроков сервера;
+     * без запущенного сервера пусто.
+     */
+    default Collection<UUID> onlineMembers(UUID team) {
+        MinecraftServer server = RYSCore.server();
+        if (server == null) return List.of();
+        List<UUID> out = new ArrayList<>();
+        for (UUID id : members(team)) if (server.getPlayerList().getPlayer(id) != null) out.add(id);
+        return out;
+    }
+
+    /** Есть ли в сети хоть один участник команды (1.23). */
+    default boolean anyOnline(UUID team) {
+        return !onlineMembers(team).isEmpty();
+    }
 
     default boolean isSolo(UUID team) {
         return members(team).size() <= 1;

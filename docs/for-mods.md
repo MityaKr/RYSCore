@@ -163,6 +163,7 @@ assets/<namespace>/ryscore_themes/<имя>.json
   "mapCorner": "TOP_RIGHT",
   "mapPercent": 25,
   "corners": { "PINNED_QUESTS": "TOP_LEFT", "INVITES": "BOTTOM_RIGHT" },
+  "widgets": { "mymod:flow_board": "BOTTOM_LEFT" },
   "noticeSound": true,
   "noticeVolume": 100,
   "noticePlace": "RIGHT"
@@ -175,6 +176,7 @@ assets/<namespace>/ryscore_themes/<имя>.json
 | `mapCorner` | Угол, который занимает миникарта: `TOP_LEFT`, `TOP_RIGHT` (по умолчанию), `BOTTOM_LEFT`, `BOTTOM_RIGHT`. Постоянные элементы семьи этот угол обходят. Если стоит RYSMap, угол задаёт он по выбору игрока. |
 | `mapPercent` | Высота зоны карты в процентах высоты экрана, по умолчанию 25. |
 | `corners` | Углы постоянных элементов: `STICKERS`, `PINNED_QUESTS` (по умолчанию `TOP_LEFT`), `INVITES`, `TEAM_CARD` (по умолчанию `BOTTOM_RIGHT`). |
+| `widgets` | Углы виджетов HUD других модов по их id (с 1.23), например `"mymod:flow_board": "BOTTOM_LEFT"`. Без записи виджет стоит в углу, который выбрал его мод. |
 | `noticeSound`, `noticeVolume` | Звук уведомлений семьи и его громкость от 0 до 100. |
 | `noticePlace` | Где появляются уведомления: `RIGHT` (под зоной карты, по умолчанию), `CENTER` (под боссбарами), `LEFT`. |
 | `seen` | Разовые подсказки, которые игрок уже видел. Значение `["keys"]` выключает карточку «Клавиши семьи» при первом входе. |
@@ -322,7 +324,18 @@ Draw.label(g, "Заголовок", x, centerY, 20, Type.Weight.SEMIBOLD, theme.
 
 - `TeamsApi.get().teamOf(player)`, `members(team)`, `leader(team)`, `allies(team)`, `name(team)`, `color(team)`: состав и вид команды.
 - `can(player, permission)`: проверка права. Своё право мод объявляет `registerPermission("mymod:claim", label, Set.of(TeamsApi.LEADER, TeamsApi.OFFICER))`, строку в таблице прав рисует RYSTeams. Роли команды: `LEADER`, `OFFICER`, `MEMBER`, `GUEST`.
-- `TeamsApi.listen(listener)`: вступление, уход, роспуск, слияние и его отмена, смена роли, союза, имени. Здесь мод переносит свои данные.
+- `TeamsApi.listen(listener)`: создание команды (`onCreated`, с 1.23), вступление, уход, роспуск, слияние и его отмена, смена роли, союза, имени. Здесь мод переносит свои данные.
+- `onlineMembers(team)`, `anyOnline(team)` (с 1.23): кто из команды сейчас на сервере, например чтобы заморозить командное состояние, пока все вышли. Соло: сам игрок, если он в сети.
+
+```java
+TeamsApi.listen(new TeamsApi.Listener() {
+    @Override public void onCreated(UUID team, @Nullable UUID founder) { Nodes.bindFreeNode(team); }
+    @Override public void onDisbanded(UUID team) { Nodes.release(team); }
+});
+boolean frozen = !TeamsApi.get().anyOnline(team);
+```
+
+`onCreated` приходит, когда команда появилась: игрок создал её, сервер завёл общую команду, команды перенесены из FTB, лидер восстановил распущенную (id прежний). К вызову участники уже в команде. Без RYSTeams команд нет и события не приходят.
 
 ### `claims.ClaimsApi`: земля и прогрузка (`@Preview`)
 
@@ -421,6 +434,27 @@ DockButton.builder("mymod_book").label(Component.translatable("mymod.dock"))
 Клиент, реализация в ядре. Где стоят постоянные элементы семьи на игровом экране и какой угол занят картой.
 
 - `Anchors.place(element, w, h, marginX, marginY)`: место элемента (`STICKERS`, `PINNED_QUESTS`, `INVITES`, `TEAM_CARD`) в его углу с учётом зоны карты.
+- Свой виджет HUD (с 1.23): мод регистрирует его при запуске клиента, ядро рисует его поверх HUD игры в стопке с элементами семьи. Угол игрок меняет в окне «Расположение HUD» (действие колеса и окна «Клавиши», `Anchors.openLayout(parent)` для кнопки в своих настройках), выбор хранится в `ui.json` (`widgets`).
+
+```java
+// клиент, конструктор мода или FMLClientSetupEvent
+Anchors.Widget.builder("mymod:flow_board")
+    .label(() -> Component.translatable("mymod.hud.flow_board"))   // имя в окне «Расположение HUD»
+    .corner(Anchors.Corner.BOTTOM_LEFT)                          // угол по умолчанию
+    .body(new Anchors.Widget.Body() {
+        @Override public int[] size(Theme t) {
+            return FlowBoard.visible() ? new int[] {120, 36} : null;  // null: сейчас не виден и места не занимает
+        }
+        @Override public void draw(GuiGraphics g, Theme t, int x, int y, int w, int h, Anchors.Corner corner, float partialTick) {
+            Draw.roundBox(g, x, y, w, h, 6f, Draw.alpha(t.c("hud.bg"), 0.92f), t.c("hud.border"));
+            Draw.label(g, FlowBoard.title(), x + 6, y + 9, 12, Type.Weight.MEDIUM, t.c("text.primary"));
+        }
+    })
+    .register();
+```
+
+- Размер и рисование в единицах интерфейса (`UiScale`), цвета только из темы. Ядро зовёт `size` и `draw` каждый кадр в главном потоке клиента; виджет, бросивший исключение, пропускается (одна запись в лог).
+- Свой HUD-слой для такого виджета не нужен. Если мод всё же рисует сам, место даёт `Anchors.place(id, w, h, marginX, marginY)`, угол `Anchors.corner(id)`; своя кнопка «переставить» зовёт `Anchors.setCorner(id, Anchors.next(Anchors.corner(id)))`.
 - `Anchors.mapCorner()`, `Anchors.topInset(corner)`: угол карты и нижний край её зоны. Карта сообщает свой угол `Anchors.setMapCorner`.
 - Размер чужой миникарты не учитывается: зона карты это доля высоты экрана (`mapPercent` в `ui.json`).
 

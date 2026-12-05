@@ -45,6 +45,9 @@ import works.repka.ryscore.ui.Icons;
 import net.minecraft.network.chat.Component;
 import works.repka.ryscore.dock.Dock;
 import works.repka.ryscore.ui.Notices;
+import works.repka.ryscore.ui.Anchors;
+import works.repka.ryscore.action.Action;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import works.repka.ryscore.ui.UiScale;
 import works.repka.ryscore.scene.SceneHooks;
 import works.repka.ryscore.theme.ThemeManager;
@@ -65,6 +68,26 @@ public final class RYSCoreNeoForgeClient {
         dockHooks();
         noticeHooks();
         actionHooks(modBus);
+        hudHooks(modBus);
+    }
+
+    /**
+     * Виджеты HUD модов (1.23, {@link Anchors.Widget}): ядро рисует их поверх HUD игры в углах, которые выбрал игрок;
+     * окно «Расположение HUD» открывается действием колеса и из окна «Клавиши».
+     */
+    private static void hudHooks(IEventBus modBus) {
+        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(
+            ResourceLocation.fromNamespaceAndPath(RYSCore.MOD_ID, "hud_widgets"), (g, delta) -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.player == null || mc.options.hideGui || Anchors.widgets().isEmpty()) return;
+                float partial = delta.getGameTimeDeltaPartialTick(false);
+                UiScale.render(g, gg -> Anchors.renderWidgets(gg, ThemeManager.get(), partial));
+            }));
+        Actions.register(Action.builder(ResourceLocation.fromNamespaceAndPath(RYSCore.MOD_ID, "hud_layout"))
+            .label(() -> Component.translatable("ryscore.hud.title")).shortLabel(() -> Component.translatable("ryscore.hud.short"))
+            .icon(Icons.Shape.LAYERS).group(Action.Group.WINDOWS).order(95)
+            .state(() -> Anchors.hasLayout() ? Action.State.ready() : Action.State.off(Component.translatable("ryscore.hud.empty").getString()))
+            .run(() -> Anchors.openLayout(Minecraft.getInstance().screen)).build());
     }
 
     /**
