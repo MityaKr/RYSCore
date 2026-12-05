@@ -53,6 +53,8 @@ public final class RYSCoreNeoForge {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
             RYSCore.server(null);
             Roles.invalidateAll();
+            // метки карты принадлежат миру: в одиночной игре следующий мир их не видит (1.24)
+            works.repka.ryscore.map.ServerMarkers.clearAll();
         });
         // роль в памяти ядра забывается при /op, /deop и выходе игрока (1.15)
         NeoForge.EVENT_BUS.addListener((PermissionsChangedEvent e) -> Roles.invalidate(e.getEntity().getUUID()));

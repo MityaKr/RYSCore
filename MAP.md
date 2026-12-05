@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
 
-Java: 102 файлов, 18847 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 104 файлов, 19255 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,10 +11,10 @@ Java: 102 файлов, 18847 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 601 файлов
+- `common/` — 619 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 425 файлов
+- `neoforge/` — 428 файлов
 - `repo/` — 680 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
@@ -49,8 +49,9 @@ Java: 102 файлов, 18847 строк. Модули gradle: `common`. Пер�
 **links** (1)
 - `ItemLinks` 378 — Сведения о предмете от модов семьи (1.10): мод рассказывает просмотрщику, где предмет встречается у него (книга квестов: сделки магазина, награды, задачи).
 
-**map** (1)
+**map** (2)
 - `MapApi` 1077 — Карта для модов семьи (1.11), только на клиенте, из главного потока.
+- `ServerMarkers` 332 — Метки карты с сервера (1.24): мод ставит метку на сервере, карта сама доставляет её игрокам и рисует на своём слое.
 
 **migrate** (2)
 - `Migrations` 939 — Переезд мира с FTB (1.11): реестр шагов, флаг сборки, копия, отметка «сделано» и отчёт.
@@ -138,6 +139,9 @@ Java: 102 файлов, 18847 строк. Модули gradle: `common`. Пер�
 **claims** (1)
 - `ClaimsApiDefaultsTest` 26 — 1.24: без RYSClaims земля из кода не занимается, константа земли сервера совпадает с RYSClaims.
 
+**map** (1)
+- `ServerMarkersTest` 74 — 1.24: реестр меток с сервера: замена по id, кто видит, ревизия, очистка при остановке сервера.
+
 **migrate** (2)
 - `MigrationsTest` 304
 - `SnbtTest` 170 — Заготовки повторяют устройство файлов FTB Teams, FTB Chunks и настроек FTB Library; UUID выдуманы.
@@ -166,7 +170,7 @@ Java: 102 файлов, 18847 строк. Модули gradle: `common`. Пер�
 ## `neoforge/src/main/java` — пакет `works.repka.ryscore.neoforge`
 
 **(корень)** (2)
-- `RYSCoreNeoForge` 121 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
+- `RYSCoreNeoForge` 123 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
 - `RYSCoreNeoForgeClient` 215 — Клиентская часть кора: темы перечитываются вместе с ресурсами, модам семьи делать ничего не нужно.
 
 **mixin** (6)

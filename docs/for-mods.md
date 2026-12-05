@@ -364,6 +364,32 @@ ClaimsApi.get().release(owner, level.dimension(), node);
 - `menu(item)`, `menuGroup(group)`, `status(id, order, line)`, `mode(...)`, `tab(...)`: пункты меню по правой кнопке, строки под миникартой, режимы полотна, вкладки окна карты.
 - `open(target)`, `track(target)`: открыть карту на месте, вести игрока к цели. `drawTiles(...)`: фон тайлов карты в чужом окне.
 
+### `map.ServerMarkers`: метки с сервера (`@Preview`, 1.24)
+
+Сервер. Мод ставит метку на сервере, RYSMap сама доставляет её игрокам, которым она видна, и рисует на слое карты. Своей сети у мода нет, клиентского кода тоже. Метки живут, пока работает сервер, ядро снимает их при остановке: при запуске сервера мод ставит их заново. Без RYSMap метки только хранятся, `served()` ложь.
+
+```java
+static final ResourceLocation NODES = ResourceLocation.fromNamespaceAndPath("prolom", "nodes");
+
+// один раз, например в конструкторе мода
+ServerMarkers.layer(ServerMarkers.Layer.builder(NODES)
+    .name(Component.translatable("prolom.map.nodes")).icon("TARGET").order(40).build());
+
+// узел построен или изменился: тот же слой и id заменяют прежнюю метку
+ServerMarkers.put(ServerMarkers.Marker.builder(NODES, node.id())
+    .pos(level.dimension(), x + 0.5, y, z + 0.5)
+    .label(Component.literal("Узел Коры")).note(Component.literal("Поток 120/с"))
+    .color(0xFFE4B23C).radius(16).alert(underAttack)
+    .audience(ServerMarkers.Audience.team(team)).build());
+
+// узел разрушен
+ServerMarkers.remove(NODES, node.id());
+```
+
+- Кто видит: `Audience.everyone()`, `team(uuid)` (команда по `TeamsApi.teamOf`), `player(uuid)`.
+- Значок задаётся именем из `ui.Icons.Shape` (`"TARGET"`, `"FLAG"`), у метки можно предмет (`item`). `alert(true)` рисует метку тревогой карты, `radius` добавляет круг области, `minimap(false)` прячет её с миникарты.
+- Вызывать из потока сервера. Карта пересылает метки раз в секунду, когда что-то изменилось.
+
 ### `travel.TravelApi`: перемещения (`@Preview`)
 
 Сервер. Реализует RYSMap: пауза по причине, разогрев, безопасная посадка, история «назад», проверка привата. Без него ядро переносит игрока простым телепортом без пауз и истории, `present()` ложь.
