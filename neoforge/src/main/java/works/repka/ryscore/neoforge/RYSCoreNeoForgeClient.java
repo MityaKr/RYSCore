@@ -52,6 +52,11 @@ import works.repka.ryscore.ui.UiScale;
 import works.repka.ryscore.scene.SceneHooks;
 import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Batch;
+import works.repka.ryscore.flow.Meters;
+import works.repka.ryscore.flow.MetersNet;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Клиентская часть кора: темы перечитываются вместе с ресурсами, модам семьи делать ничего не нужно. */
 @Mod(value = RYSCore.MOD_ID, dist = Dist.CLIENT)
@@ -69,6 +74,26 @@ public final class RYSCoreNeoForgeClient {
         noticeHooks();
         actionHooks(modBus);
         hudHooks(modBus);
+        meterHooks();
+    }
+
+    /**
+     * Счётчики на экране (1.26, {@link Meters}): виджет {@code ryscore:meters}, закреплённое уходит серверу при входе и
+     * при изменении (если сервер знает канал), щелчки по строкам в открытом чате и окне «Расположение HUD».
+     */
+    private static void meterHooks() {
+        Meters.clientStart();
+        Meters.toServer = pins -> {
+            var c = Minecraft.getInstance().getConnection();
+            if (c != null && c.hasChannel(MetersNet.Pins.TYPE)) PacketDistributor.sendToServer(pins);
+        };
+        IEventBus bus = NeoForge.EVENT_BUS;
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> Meters.clientJoined());
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Meters.clientLeft());
+        bus.addListener(EventPriority.HIGH, (ScreenEvent.MouseButtonPressed.Pre e) -> {
+            if (!(e.getScreen() instanceof ChatScreen) && !Anchors.layoutOpen()) return;
+            if (Meters.clientClick(UiScale.fromGui(e.getMouseX()), UiScale.fromGui(e.getMouseY()), e.getButton())) e.setCanceled(true);
+        });
     }
 
     /**

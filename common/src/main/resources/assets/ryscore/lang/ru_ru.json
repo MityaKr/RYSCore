@@ -120,5 +120,9 @@
   "ryscore.hud.element.stickers": "Стикеры рецептов",
   "ryscore.hud.element.pinned_quests": "Закреплённые квесты",
   "ryscore.hud.element.invites": "Приглашения",
-  "ryscore.hud.element.team_card": "Карточка команды"
+  "ryscore.hud.element.team_card": "Карточка команды",
+  "ryscore.meters.title": "Счётчики машин",
+  "ryscore.meters.of": "из %s %s",
+  "ryscore.meters.click": "Щелчок: показать место",
+  "ryscore.meters.unpin": "Правая кнопка: убрать с экрана"
 }

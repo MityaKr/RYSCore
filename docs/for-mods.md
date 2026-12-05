@@ -441,6 +441,52 @@ final class MyRate implements RateSource {
 
 Количества в минуту на одну машину, расход присадки помечается `Flow.asBoost()`, главный выход `Result.main`. Правила гнёзд и потолков считает мод машины, калькулятор их не повторяет.
 
+С 1.26 рецепт может отдать готовые темпы своих входов (`rateGoals()`, по умолчанию пусто): у цели с нормой это «Удержание» и «Рывок». Калькулятор показывает их кнопками целей, когда игрок считает линию под этот предмет или жидкость.
+
+```java
+public List<Goal> rateGoals() {
+    return List.of(Goal.builder(Component.literal("Удержание")).fluid(Fluids.WATER, 3000).build(),
+        Goal.builder(Component.literal("Рывок")).fluid(Fluids.WATER, 7500).build());
+}
+```
+
+### `flow.Meters`: счётчики на экране (`@Preview`, 1.26)
+
+Игрок закрепляет машину, цель или слой и видит строку с темпом и состоянием, не открывая окно. Мод только отвечает, что показать; хранение закреплённого, доставку раз в секунду и виджет делает ядро.
+
+Сервер. Источник регистрируется один раз (можно в конструкторе мода) и отвечает строкой или null:
+
+```java
+static final ResourceLocation SOURCE = ResourceLocation.fromNamespaceAndPath("mymod", "drill");
+
+Meters.register(SOURCE, (player, key) -> {
+    Drill d = Drills.find(player.server, key);
+    if (d == null) return null;                       // нет или не его: строки не будет
+    return Meter.builder(SOURCE, key).title(d.name()).icon(new ItemStack(DRILL))
+        .value(d.flowPerMinute()).norm(d.normPerMinute()).unit(Component.literal("мБ"))
+        .state(d.sagging() ? Meter.State.LOW : Meter.State.OK, Component.literal(d.sagging() ? "проседает" : "держит норму"))
+        .note(Component.literal("веха 2 из 4"))
+        .place(GlobalPos.of(d.dimension(), d.pos())).action(Meters.SHOW_PLACE, null)
+        .build();
+});
+```
+
+Клиент. Кнопка мода закрепляет и открепляет строку:
+
+```java
+if (Meters.isPinned(SOURCE, key)) Meters.unpin(SOURCE, key);
+else if (!Meters.pin(SOURCE, key)) { /* уже шесть строк */ }
+```
+
+- Ядро раз в секунду спрашивает источники обо всём закреплённом и шлёт игроку один пакет на все строки. Ключ строки придумывает мод (до 256 символов), он же его разбирает.
+- Источник, бросивший исключение, пропускается, в лог идёт одна запись. Источника нет на сервере (мод не стоит): строка не отвечает и на экране её нет.
+- `value` и `norm` в мере `unit`, обычно в минуту. Без нормы (0) строка показывает только число. Полоса это доля нормы.
+- Состояние красит строку цветом темы: `OK` и `DONE` (`hud.ok`), `LOW` (`state.warn`), `STOPPED` (число серым, полоса `state.bad`). Вторая строка это слова состояния и `note` через точку.
+- Закреплённое хранится по миру или серверу в `config/ryscore/meters.json`, не больше шести строк (`Meters.LIMIT`): `pin` отвечает ложью, когда места нет.
+- Виджет `ryscore:meters` стоит в реестре HUD (`ui.Anchors.Widget`), угол игрок меняет в окне «Расположение HUD». Щелчок по строке при открытом чате или в этом окне выполняет действие строки, правая кнопка снимает строку с экрана.
+- Действия живут на клиенте: `Meters.action(id, (meter, args) -> ...)`. В ядре есть `Meters.SHOW_PLACE`: если стоит карта (`map.MapApi`), открывает её на `place`; без карты ничего не делает.
+- Машина в невыгруженном чанке: источник сам отдаёт последнее известное со `STOPPED` («чанк не загружен»), ядро таких записей не держит.
+
 ### `perm.Perms` и `perm.Roles`: права сервера
 
 Сервер. Без RYSHelm умолчание узла даёт его роль по умолчанию, оператор это игрок с уровнем 2 и выше, модераторов нет. RYSHelm ставит таблицу ролей (`Perms.policy`) и решает, кто модератор (`Roles.provide`).

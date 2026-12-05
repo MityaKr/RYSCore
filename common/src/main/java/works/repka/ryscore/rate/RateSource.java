@@ -71,6 +71,14 @@ public interface RateSource {
         return Setup.builder().stage(stage).build();
     }
 
+    /**
+     * Готовые темпы входов этого рецепта (1.26): у цели с нормой «Удержание» и «Рывок». Калькулятор показывает их кнопками
+     * целей рядом с целями сборки, когда игрок считает линию под этот предмет или жидкость. Пусто, если готовых темпов нет.
+     */
+    default List<Goal> rateGoals() {
+        return List.of();
+    }
+
     // ---- данные ----
 
     /** Настройка машины: ступень, модули по id, включённые присадки. */
@@ -345,6 +353,71 @@ public interface RateSource {
         /** В среднем в минуту: количество × шанс. */
         public double average() { return perMinute * chance; }
         public boolean boost() { return boost; }
+    }
+
+    /**
+     * Готовый темп входа (1.26): предмет или жидкость, сколько в минуту и подпись кнопки («Удержание», «Рывок»).
+     * Собирается {@link #builder}. Не запись: в 1.x можно добавлять поля.
+     */
+    final class Goal {
+        private final @Nullable ItemStack item;
+        private final @Nullable Fluid fluid;
+        private final double perMinute;
+        private final Component title;
+
+        private Goal(Builder b) {
+            this.item = b.item;
+            this.fluid = b.fluid;
+            this.perMinute = b.perMinute;
+            this.title = b.title;
+        }
+
+        /** {@code title}: подпись кнопки цели. Дальше {@link Builder#item} или {@link Builder#fluid}. */
+        public static Builder builder(Component title) {
+            return new Builder(Objects.requireNonNull(title));
+        }
+
+        /** Предмет цели (одна штука), null у жидкости. */
+        public @Nullable ItemStack item() { return item; }
+        /** Жидкость цели, null у предмета. */
+        public @Nullable Fluid fluid() { return fluid; }
+        /** Штук или мБ в минуту. */
+        public double perMinute() { return perMinute; }
+        public Component title() { return title; }
+
+        public static final class Builder {
+            private final Component title;
+            private @Nullable ItemStack item;
+            private @Nullable Fluid fluid;
+            private double perMinute;
+
+            private Builder(Component title) {
+                this.title = title;
+            }
+
+            /** Предметы: {@code perMinute} штук в минуту; заменяет жидкость. */
+            public Builder item(ItemStack item, double perMinute) {
+                this.item = item == null || item.isEmpty() ? null : item.copyWithCount(1);
+                this.fluid = null;
+                this.perMinute = perMinute;
+                return this;
+            }
+
+            /** Жидкость: {@code mbPerMinute} мБ в минуту; заменяет предмет. */
+            public Builder fluid(Fluid fluid, double mbPerMinute) {
+                this.fluid = Objects.requireNonNull(fluid);
+                this.item = null;
+                this.perMinute = mbPerMinute;
+                return this;
+            }
+
+            /** Без предмета и жидкости или с темпом не больше нуля цель не строится. */
+            public Goal build() {
+                if (item == null && fluid == null) throw new IllegalStateException("Goal needs an item or a fluid");
+                if (!(perMinute > 0) || Double.isInfinite(perMinute)) throw new IllegalStateException("Goal needs a positive rate: " + perMinute);
+                return new Goal(this);
+            }
+        }
     }
 
     /** Мощность вне FE и SU (мана, источник): название, число и единица за тик. */

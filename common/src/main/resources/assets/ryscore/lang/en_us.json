@@ -120,5 +120,9 @@
   "ryscore.hud.element.stickers": "Recipe stickers",
   "ryscore.hud.element.pinned_quests": "Pinned quests",
   "ryscore.hud.element.invites": "Invites",
-  "ryscore.hud.element.team_card": "Team card"
+  "ryscore.hud.element.team_card": "Team card",
+  "ryscore.meters.title": "Machine meters",
+  "ryscore.meters.of": "of %s %s",
+  "ryscore.meters.click": "Click: show the place",
+  "ryscore.meters.unpin": "Right click: remove from the screen"
 }

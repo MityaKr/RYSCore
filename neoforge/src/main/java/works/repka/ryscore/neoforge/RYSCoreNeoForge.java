@@ -31,6 +31,13 @@ import works.repka.ryscore.perm.Roles;
 import net.neoforged.neoforge.event.entity.player.PermissionsChangedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import works.repka.ryscore.migrate.Migrations;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import works.repka.ryscore.flow.Meters;
+import works.repka.ryscore.flow.MetersNet;
 
 /**
  * Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
@@ -38,7 +45,8 @@ import works.repka.ryscore.migrate.Migrations;
  */
 @Mod(RYSCore.MOD_ID)
 public final class RYSCoreNeoForge {
-    public RYSCoreNeoForge() {
+    public RYSCoreNeoForge(IEventBus modBus) {
+        meters(modBus);
         Migrations.loader(id -> ModList.get().isLoaded(id),
             id -> id.isEmpty() ? "" : ModList.get().getModContainerById(id).map(c -> c.getModInfo().getVersion().toString()).orElse(""));
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> RYSCore.server(e.getServer()));
@@ -55,12 +63,34 @@ public final class RYSCoreNeoForge {
             Roles.invalidateAll();
             // метки карты принадлежат миру: в одиночной игре следующий мир их не видит (1.24)
             works.repka.ryscore.map.ServerMarkers.clearAll();
+            Meters.clearServer();
         });
         // роль в памяти ядра забывается при /op, /deop и выходе игрока (1.15)
         NeoForge.EVENT_BUS.addListener((PermissionsChangedEvent e) -> Roles.invalidate(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Roles.invalidate(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            Roles.invalidate(e.getEntity().getUUID());
+            Meters.forget(e.getEntity().getUUID());
+        });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         permissions();
+    }
+
+    /**
+     * Счётчики на экране (1.26, {@link Meters}): пакеты закреплённого и строк. Канал необязательный: клиент с ядром входит
+     * на сервер без него и наоборот, тогда строки просто не отвечают.
+     */
+    private static void meters(IEventBus modBus) {
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> {
+            var r = e.registrar("1").optional();
+            r.playToServer(MetersNet.Pins.TYPE, MetersNet.Pins.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof ServerPlayer sp) Meters.receivePins(sp, p.pins());
+            });
+            r.playToClient(MetersNet.Update.TYPE, MetersNet.Update.CODEC, (p, ctx) -> Meters.clientReceive(p));
+        });
+        Meters.toPlayer = (player, update) -> {
+            if (player.connection != null && player.connection.hasChannel(MetersNet.Update.TYPE)) PacketDistributor.sendToPlayer(player, update);
+        };
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> Meters.serverTick(e.getServer()));
     }
 
     /** Узлы прав NeoForge для {@link Perms}: имя узла {@code modid.имя}, умолчание по таблице ролей RYSHelm или роли узла. */

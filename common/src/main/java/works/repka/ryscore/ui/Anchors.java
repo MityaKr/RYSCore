@@ -265,6 +265,11 @@ public final class Anchors {
         Minecraft.getInstance().setScreen(new HudLayoutScreen(parent));
     }
 
+    /** Открыто ли сейчас окно «Расположение HUD» (1.26): в нём строки виджетов можно нажимать мышью. */
+    public static boolean layoutOpen() {
+        return Minecraft.getInstance().screen instanceof HudLayoutScreen;
+    }
+
     /** Есть ли что расставлять: виджеты модов или встроенные элементы, уже побывавшие на экране. */
     public static synchronized boolean hasLayout() {
         return !WIDGETS.isEmpty() || !SEEN.isEmpty();

@@ -5,9 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.Fluids;
 import org.junit.jupiter.api.Test;
 
 class RateSourceTest {
@@ -76,5 +83,34 @@ class RateSourceTest {
         RateSources.register(o -> "wrapped".equals(o) ? self : null);
         assertSame(self, RateSources.of("wrapped"));
         assertEquals(3, self.rateAt(RateSource.Setup.builder().stage(3).build()).rate());
+    }
+
+    @Test
+    void goalsAreAddedWithoutBreakingOldSources() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        RateSource old = new RateSource() {
+            @Override
+            public ResourceLocation rateId() {
+                return AMP;
+            }
+
+            @Override
+            public Result rateAt(Setup setup) {
+                return Result.builder().build();
+            }
+        };
+        assertTrue(old.rateGoals().isEmpty());
+        RateSource.Goal hold = RateSource.Goal.builder(Component.literal("Удержание")).item(new ItemStack(Items.COAL, 4), 20).build();
+        assertEquals(1, hold.item().getCount());
+        assertNull(hold.fluid());
+        assertEquals(20, hold.perMinute());
+        assertEquals("Удержание", hold.title().getString());
+        RateSource.Goal surge = RateSource.Goal.builder(Component.literal("Рывок")).item(new ItemStack(Items.COAL), 5).fluid(Fluids.WATER, 6000).build();
+        assertNull(surge.item());
+        assertEquals(Fluids.WATER, surge.fluid());
+        assertEquals(6000, surge.perMinute());
+        assertThrows(IllegalStateException.class, () -> RateSource.Goal.builder(Component.literal("x")).build());
+        assertThrows(IllegalStateException.class, () -> RateSource.Goal.builder(Component.literal("x")).fluid(Fluids.WATER, 0).build());
     }
 }
