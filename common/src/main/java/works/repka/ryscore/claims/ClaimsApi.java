@@ -1,6 +1,8 @@
 package works.repka.ryscore.claims;
 
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +18,17 @@ import works.repka.ryscore.Preview;
  * земле не спрашивают, клиент привата получает своё пакетами RYSClaims.
  *
  * <p>Команда здесь это UUID из {@code TeamsApi.teamOf}: без RYSTeams команда игрока это он сам.
+ *
+ * <p>С 1.24 мод занимает, освобождает и прогружает землю сам, без команд консоли:
+ *
+ * <pre>{@code
+ * LongSet node = LongSet.of(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+ * UUID owner = team != null ? team : ClaimsApi.SERVER_LAND;          // ничейный узел стоит на земле сервера
+ * ClaimsApi.get().claim(owner, level.dimension(), node);
+ * ClaimsApi.get().forceLoad(owner, level.dimension(), node, true);
+ * // узел разрушен
+ * ClaimsApi.get().release(owner, level.dimension(), node);
+ * }</pre>
  */
 @Preview(until = "rysclaims 1.0")
 public interface ClaimsApi {
@@ -30,6 +43,12 @@ public interface ClaimsApi {
         /** Животные, рамки, стойки и прочие сущности. */
         ENTITY
     }
+
+    /**
+     * Земля сервера (1.24): владелец без команды, как {@code /claims admin server}. Своих на ней нет, строит только оператор
+     * в режиме оператора, лимита и простоя нет. Моды ставят на неё ничейные постройки (узлы, места сервера).
+     */
+    UUID SERVER_LAND = UUID.nameUUIDFromBytes("rysclaims:server-land".getBytes(StandardCharsets.UTF_8));
 
     /** Установлен ли RYSClaims. Без него награды «+N к лимиту» не показываются. */
     default boolean present() {
@@ -63,6 +82,36 @@ public interface ClaimsApi {
 
     /** Личная добавка: уходит с игроком в другую команду. Награда квеста «+N к лимиту» зовёт этот метод. */
     void addPlayerBonus(UUID player, int claims, int forceLoaded);
+
+    /**
+     * Занимает чанки за владельца от имени мода (1.24): без проверки прав игрока, лимита, соседства и буфера. Чужие чанки
+     * и измерения, где приват закрыт настройками сервера, пропускаются; уже свои считаются занятыми. Освобождаемый свой
+     * чанк остаётся за владельцем. События {@link Listener#onClaimed} приходят как обычно.
+     *
+     * @param owner  команда ({@code TeamsApi.teamOf}) или {@link #SERVER_LAND}
+     * @param chunks упакованные {@code ChunkPos.asLong}
+     * @return сколько чанков теперь у владельца из списка (занятые сейчас и уже бывшие его); без RYSClaims 0
+     */
+    default int claim(UUID owner, ResourceKey<Level> dimension, LongCollection chunks) {
+        return 0;
+    }
+
+    /**
+     * Освобождает чанки владельца сразу, без отсчёта (1.24): постройка мода ушла. Чужие и ничьи чанки не трогаются,
+     * прогрузка с освобождённых снимается. Возвращает, сколько освобождено; без RYSClaims 0.
+     */
+    default int release(UUID owner, ResourceKey<Level> dimension, LongCollection chunks) {
+        return 0;
+    }
+
+    /**
+     * Включает или выключает прогрузку чанков владельца (1.24), без лимита прогрузки. Ничьи, чужие и освобождаемые чанки
+     * пропускаются. Билет стоит по режиму прогрузки земли владельца, как у прогрузки игрока: пока кто-то из команды в
+     * сети или всегда, если это разрешил сервер. Возвращает, сколько чанков теперь в нужном состоянии; без RYSClaims 0.
+     */
+    default int forceLoad(UUID owner, ResourceKey<Level> dimension, LongCollection chunks, boolean on) {
+        return 0;
+    }
 
     /** Что происходит с землёй. Вызывается в потоке сервера после записи. */
     interface Listener {

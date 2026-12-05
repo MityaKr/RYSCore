@@ -344,6 +344,17 @@ boolean frozen = !TeamsApi.get().anyOnline(team);
 - `ownerAt(dimension, chunkX, chunkZ)`: чья земля (UUID команды).
 - `can(player, dimension, pos, Action)` и `canMachine(dimension, from, profile, target, Action)`: можно ли игроку или машине строить, открывать, нажимать, трогать сущности.
 - `addBonus(team, claims, forceLoaded)`, `addPlayerBonus(player, …)`: добавки к лимиту, например награда квеста. Подписка на занятие и освобождение чанков: `ClaimsApi.listen`.
+- С 1.24 мод сам защищает свою постройку, без команд консоли: `claim(owner, dimension, chunks)` занимает без проверки прав, лимита и соседства (чужие чанки и закрытые измерения пропускаются), `release(owner, dimension, chunks)` освобождает сразу, без отсчёта, `forceLoad(owner, dimension, chunks, on)` включает прогрузку без её лимита. Чанки это упакованные `ChunkPos.asLong`, ответ это число чанков в нужном состоянии.
+- `ClaimsApi.SERVER_LAND`: владелец «земля сервера» без команды. Строит на ней только оператор в режиме оператора, лимита и простоя нет. Сюда ставят ничейные постройки.
+
+```java
+LongSet node = LongSet.of(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+UUID owner = team != null ? team : ClaimsApi.SERVER_LAND;
+ClaimsApi.get().claim(owner, level.dimension(), node);
+ClaimsApi.get().forceLoad(owner, level.dimension(), node, true);   // билет по режиму прогрузки владельца
+// постройка разрушена
+ClaimsApi.get().release(owner, level.dimension(), node);
+```
 
 ### `map.MapApi`: карта (`@Preview`)
 

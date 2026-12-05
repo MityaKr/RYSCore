@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
 
-Java: 101 файлов, 18772 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 102 файлов, 18847 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 101 файлов, 18772 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 597 файлов
+- `common/` — 601 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 426 файлов
-- `repo/` — 665 файлов
+- `neoforge/` — 425 файлов
+- `repo/` — 680 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -39,7 +39,7 @@ Java: 101 файлов, 18772 строк. Модули gradle: `common`. Пер�
 - `WheelScreen` 732 — Колесо быстрых действий (1.14, макеты essentials/img/01_wheel.png, 02_wheel_places.png).
 
 **claims** (1)
-- `ClaimsApi` 146 — Земля для модов семьи (1.11).
+- `ClaimsApi` 195 — Земля для модов семьи (1.11).
 
 **dock** (3)
 - `Dock` 539 — Панель кнопок семьи в инвентаре: сетка цветных плиток из DockButtons и, если панель заменяет панель FTB, кнопки FTB Library в том же стиле (их действия, значки и подсказки).
@@ -134,6 +134,9 @@ Java: 101 файлов, 18772 строк. Модули gradle: `common`. Пер�
 - `KeysDocExampleTest` 30 — The keys.json example in docs/for-mods.md is read by ActionConfig.
 - `RingLayoutTest` 59 — Раскладка колец: умолчания, подсказки, запасные и сохранённое игроком.
 - `WheelLayoutTest` 150 — Колесо 1.16: сокращение подписи, место в секторе, сторона подменю, наведение по режиму.
+
+**claims** (1)
+- `ClaimsApiDefaultsTest` 26 — 1.24: без RYSClaims земля из кода не занимается, константа земли сервера совпадает с RYSClaims.
 
 **migrate** (2)
 - `MigrationsTest` 304
