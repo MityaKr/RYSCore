@@ -410,6 +410,18 @@ ServerMarkers.remove(NODES, node.id());
 
 Поставщик сам решает, что игроку видно, и отдаёт готовые тексты без цветов. Ответы идут сразу, из готового индекса.
 
+### `links.HelpPages`: страницы-понятия (1.24)
+
+Клиент. Страница справки без предмета («Поток», «Сдвиг») лежит файлом просмотрщика с полем `concept` (формат в `docs/09-data-formats.md` RYSIndex). Любой мод открывает её по id, не завися от RYSIndex:
+
+```java
+ResourceLocation flow = ResourceLocation.fromNamespaceAndPath("prolom", "flow");
+if (HelpPages.exists(flow)) HelpPages.open(flow);   // кнопка «Что это» в окне мода
+Component name = HelpPages.title(flow);              // подпись ссылки, null без страницы
+```
+
+Без просмотрщика `present()` и `exists` ложь, `open` ничего не делает.
+
 ### `perm.Perms` и `perm.Roles`: права сервера
 
 Сервер. Без RYSHelm умолчание узла даёт его роль по умолчанию, оператор это игрок с уровнем 2 и выше, модераторов нет. RYSHelm ставит таблицу ролей (`Perms.policy`) и решает, кто модератор (`Roles.provide`).
