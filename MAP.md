@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
 
-Java: 106 файлов, 19358 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 109 файлов, 19931 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 106 файлов, 19358 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 622 файлов
+- `common/` — 646 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 429 файлов
-- `repo/` — 680 файлов
+- `neoforge/` — 444 файлов
+- `repo/` — 695 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -64,6 +64,10 @@ Java: 106 файлов, 19358 строк. Модули gradle: `common`. Пер�
 
 **quest** (1)
 - `QuestsApi` 105 — Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests.
+
+**rate** (2)
+- `RateSource` 448 — Темп машины для калькулятора темпа (1.25, предварительный).
+- `RateSources` 44 — Где калькулятор берёт RateSource у рецепта (1.25, предварительный).
 
 **scene** (7)
 - `BlockScene` 81 — Неизменяемая блоковая структура для SceneView.
@@ -154,6 +158,9 @@ Java: 106 файлов, 19358 строк. Модули gradle: `common`. Пер�
 - `PermsTest` 38 — Узлы прав: имена, повторное объявление, старшинство ролей.
 - `RolesCacheTest` 48 — Кэш ролей: один вопрос поставщику на игрока, сброс по игроку и целиком, смена поставщика сбрасывает.
 - `RolesClientTest` 44 — Кольца колеса по роли с сервера (вопрос автора 23.11: «если у игрока нет ОП, кнопки не показываются?»).
+
+**rate** (1)
+- `RateSourceTest` 81
 
 **team** (1)
 - `TeamsApiDefaultsTest` 82 — Новые методы 1.23 со значениями по умолчанию: старые реализации компилируются и работают без правок.

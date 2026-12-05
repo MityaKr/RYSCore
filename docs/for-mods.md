@@ -422,6 +422,25 @@ Component name = HelpPages.title(flow);              // подпись ссыл�
 
 Без просмотрщика `present()` и `exists` ложь, `open` ничего не делает.
 
+### `rate.RateSource`: темп машины (`@Preview`, 1.25)
+
+Клиент. Калькулятор темпа RYSIndex считает линию в минуту. Время рецепта он берёт из раскладок категорий, а машина, у которой темп зависит от ступени, модулей и присадок, отвечает сама: объект её рецепта JEI реализует `RateSource` или мод регистрирует переходник.
+
+```java
+RateSources.register(r -> r instanceof MyProcessView v ? new MyRate(v) : null);
+
+final class MyRate implements RateSource {
+    public ResourceLocation rateId() { return view.id(); }
+    public List<Stage> rateStages() { return List.of(Stage.builder(1).build(), Stage.builder(2).rate(3).build()); }
+    public Result rateAt(Setup s) {
+        double k = passport.mult(s.stage(), s.modules(), s.boosts());
+        return Result.builder().rate(k).in(Flow.fluid(Fluids.WATER, 1000 * k)).out(Flow.item(output, 2 * k)).energy(600).build();
+    }
+}
+```
+
+Количества в минуту на одну машину, расход присадки помечается `Flow.asBoost()`, главный выход `Result.main`. Правила гнёзд и потолков считает мод машины, калькулятор их не повторяет.
+
 ### `perm.Perms` и `perm.Roles`: права сервера
 
 Сервер. Без RYSHelm умолчание узла даёт его роль по умолчанию, оператор это игрок с уровнем 2 и выше, модераторов нет. RYSHelm ставит таблицу ролей (`Perms.policy`) и решает, кто модератор (`Roles.provide`).
