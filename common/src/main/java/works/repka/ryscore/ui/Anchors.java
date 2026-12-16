@@ -303,9 +303,25 @@ public final class Anchors {
         UiConfig.save();
     }
 
-    /** Высота занятой картой зоны в единицах интерфейса. */
+    /** Сколько живёт замер карты ({@link #reportMap}): карта рисуется каждый кадр, спрятанная замолкает. */
+    private static final long MAP_REPORT_NS = 500_000_000L;
+    private static int mapReported;
+    private static long mapReportedAt;
+
+    /**
+     * Карта говорит, сколько единиц от края экрана она заняла в этом кадре вместе со строками под ней (1.27): доля экрана
+     * из настроек этого не знает, и на небольшом окне виджет под картой ложился на её строки. Зовётся каждый кадр, пока
+     * карта видна; без вызова через полсекунды зона снова считается долей экрана.
+     */
+    public static void reportMap(int height) {
+        mapReported = Math.max(0, height);
+        mapReportedAt = System.nanoTime();
+    }
+
+    /** Высота занятой картой зоны в единицах интерфейса: доля экрана, но не меньше того, что карта заняла на деле. */
     public static int mapHeight() {
-        return (int) Math.ceil(UiScale.height() * UiConfig.get().mapPercent / 100.0);
+        int share = (int) Math.ceil(UiScale.height() * UiConfig.get().mapPercent / 100.0);
+        return mapReported > share && System.nanoTime() - mapReportedAt < MAP_REPORT_NS ? mapReported : share;
     }
 
     /** Нижний край зоны карты, если карта в этом верхнем углу; иначе 0. */
