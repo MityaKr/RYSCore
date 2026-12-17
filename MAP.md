@@ -1,8 +1,8 @@
 # Карта проекта RYSCore
 
-Собрана `_shared/tools/make-map.py` 2026-12-05. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-17. Руками не править: после структурных правок пересобрать.
 
-Java: 114 файлов, 21169 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 114 файлов, 21185 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 114 файлов, 21169 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 693 файлов
+- `common/` — 700 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 482 файлов
-- `repo/` — 710 файлов
+- `neoforge/` — 487 файлов
+- `repo/` — 725 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -96,7 +96,7 @@ Java: 114 файлов, 21169 строк. Модули gradle: `common`. Пер�
 - `TravelApi` 363 — Перемещения игроков для модов семьи (1.14, план Essentials 4.5), только сервер, главный поток.
 
 **ui** (33)
-- `Anchors` 343 — Где стоят постоянные элементы семьи на игровом экране и какой угол занят картой.
+- `Anchors` 359 — Где стоят постоянные элементы семьи на игровом экране и какой угол занят картой.
 - `Atlas` 133 — Общий атлас кора: глифы шрифта, заготовки фигур, значки и ячейки лежат на одних страницах.
 - `Batch` 194 — Пакетная отрисовка кора.
 - `BatchTarget` 7 — Добавляется перехватом кора к net.minecraft.client.gui.GuiGraphics: есть ли у игры несброшенная отрисовка.
