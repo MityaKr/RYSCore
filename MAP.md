@@ -1,8 +1,8 @@
 # Карта проекта RYSCore
 
-Собрана `_shared/tools/make-map.py` 2026-12-17. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-20. Руками не править: после структурных правок пересобрать.
 
-Java: 114 файлов, 21185 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 115 файлов, 21336 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 114 файлов, 21185 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 700 файлов
+- `common/` — 682 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 487 файлов
-- `repo/` — 725 файлов
+- `neoforge/` — 468 файлов
+- `repo/` — 740 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -75,12 +75,13 @@ Java: 114 файлов, 21185 строк. Модули gradle: `common`. Пер�
 - `RateSource` 521 — Темп машины для калькулятора темпа (1.25, предварительный).
 - `RateSources` 44 — Где калькулятор берёт RateSource у рецепта (1.25, предварительный).
 
-**scene** (7)
+**scene** (8)
 - `BlockScene` 81 — Неизменяемая блоковая структура для SceneView.
+- `Canvas` 104 — Рисование вне экрана в картинку (с 1.28.0): снимок окна, карточка, вид структуры для страницы.
 - `SceneHooks` 47 — Связь сцены с загрузчиком.
 - `SceneLevel` 101 — Мир сцены для построения геометрии: соседей знает, свет полный, биом равнины.
 - `SceneMesh` 261 — Геометрия одного вида сцены: сначала в памяти, после загрузки в буферах видеокарты.
-- `SceneView` 242 — Вид блоковой структуры внутри прямоугольника окна.
+- `SceneView` 289 — Вид блоковой структуры внутри прямоугольника окна.
 - `StructurePreview` 49 — Превью многоблочной структуры в рецепте (1.21).
 - `WorldMesh` 164 — Блоковая сцена, нарисованная прямо в мире на своём месте (с 1.20): голограмма постройки, призрак структуры.
 

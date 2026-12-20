@@ -96,6 +96,50 @@ public final class SceneView implements AutoCloseable {
         zoom = 1f;
     }
 
+    /** Поворот вокруг вертикали в градусах (с 1.28.0). */
+    public float yaw() {
+        return yaw;
+    }
+
+    /** Наклон взгляда в градусах (с 1.28.0). */
+    public float pitch() {
+        return pitch;
+    }
+
+    /** Приближение, 1 вся сцена в рамке (с 1.28.0). */
+    public float zoom() {
+        return zoom;
+    }
+
+    /** Поставить взгляд как у другого вида (с 1.28.0): например, снимок того, что игрок видит в окне. */
+    public void setView(float yaw, float pitch, float zoom) {
+        this.yaw = yaw;
+        this.pitch = Math.max(-90f, Math.min(90f, pitch));
+        this.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom));
+    }
+
+    /**
+     * Готова ли картинка (с 1.28.0): сетка нынешней сцены и слоя собрана, или собрать её нельзя ({@link #failed()}).
+     * Начинает сборку, если её ещё нет. Нужна перед снимком на {@link Canvas}: сетка собирается в фоне за несколько кадров.
+     */
+    public boolean ready() {
+        if (closed) return false;
+        RenderSystem.assertOnRenderThread();
+        if (generation != SceneHooks.generation()) {
+            freeSlots();
+            generation = SceneHooks.generation();
+        }
+        Slot slot = slot();
+        poll(slot);
+        return slot.failed || (slot.mesh != null && !slot.stale && slot.pending == null);
+    }
+
+    /** Сцену не удалось собрать (с 1.28.0): рисовать нечего. */
+    public boolean failed() {
+        Slot slot = slots.get(layer);
+        return slot != null && slot.failed;
+    }
+
     /** Координаты в единицах текущего {@code g}: подходит и обычный экран, и {@code ScaledScreen}. */
     public void render(GuiGraphics g, int x, int y, int w, int h) {
         if (closed || w <= 0 || h <= 0) return;
@@ -154,12 +198,15 @@ public final class SceneView implements AutoCloseable {
 
     private void drawMesh(GuiGraphics g, Slot slot, int x, int y, int w, int h) {
         Window window = Minecraft.getInstance().getWindow();
-        double gui = window.getGuiScale();
+        // на холсте (1.28.0) единица рисования равна пикселю холста, а не окна
+        Canvas canvas = Canvas.active();
+        double gui = canvas != null ? 1.0 : window.getGuiScale();
+        int fullW = canvas != null ? canvas.width() : window.getWidth(), fullH = canvas != null ? canvas.height() : window.getHeight();
         Matrix4f pose = g.pose().last().pose();
         Vector3f a = pose.transformPosition(new Vector3f(x, y, 0)), b = pose.transformPosition(new Vector3f(x + w, y + h, 0));
         int left = (int) Math.round(a.x * gui), right = (int) Math.round(b.x * gui);
         int top = (int) Math.round(a.y * gui), bottom = (int) Math.round(b.y * gui);
-        int deviceW = right - left, deviceH = bottom - top, deviceY = window.getHeight() - bottom;
+        int deviceW = right - left, deviceH = bottom - top, deviceY = fullH - bottom;
         if (deviceW <= 0 || deviceH <= 0) return;
 
         int[] box = new int[4];
@@ -194,7 +241,7 @@ public final class SceneView implements AutoCloseable {
         slot.mesh.draw(modelView, projection);
         RenderSystem.depthMask(true);
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.viewport(0, 0, window.getWidth(), window.getHeight());
+        RenderSystem.viewport(0, 0, fullW, fullH);
         if (scissored) RenderSystem.enableScissor(box[0], box[1], box[2], box[3]);
         else RenderSystem.disableScissor();
     }
