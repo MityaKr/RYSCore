@@ -17,7 +17,12 @@ public final class Draw {
     private static double scaleOverride;
 
     public static double scale() {
-        return scaleOverride > 0 ? scaleOverride : Minecraft.getInstance().getWindow().getGuiScale();
+        return scaleOverride > 0 ? scaleOverride : guiScale();
+    }
+
+    /** Пикселей в единице GUI игры; на холсте ({@code scene.Canvas}, 1.28) единица равна пикселю холста. */
+    private static double guiScale() {
+        return works.repka.ryscore.scene.Canvas.active() != null ? 1.0 : Minecraft.getInstance().getWindow().getGuiScale();
     }
 
     /**
@@ -29,7 +34,7 @@ public final class Draw {
         double k = Math.sqrt(m.m00() * (double) m.m00() + m.m01() * (double) m.m01());
         double plain = scale();
         if (k < 1e-6) return plain;
-        double s = Minecraft.getInstance().getWindow().getGuiScale() * k;
+        double s = guiScale() * k;
         return Math.abs(s - plain) < 1e-4 ? plain : s;
     }
 
