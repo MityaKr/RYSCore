@@ -3,6 +3,7 @@
   "ryscore.number.kilo": "k",
   "ryscore.number.mega": "M",
   "ryscore.number.giga": "G",
+  "ryscore.decimal": "%s.%s",
   "key.categories.ryscore": "RYS family",
   "key.ryscore.wheel": "Quick action wheel",
   "key.ryscore.accept": "Accept request",

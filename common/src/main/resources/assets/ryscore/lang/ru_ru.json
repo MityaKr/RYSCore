@@ -3,6 +3,7 @@
   "ryscore.number.kilo": "к",
   "ryscore.number.mega": "м",
   "ryscore.number.giga": "г",
+  "ryscore.decimal": "%s,%s",
   "key.categories.ryscore": "Семья RYS",
   "key.ryscore.wheel": "Колесо быстрых действий",
   "key.ryscore.accept": "Принять запрос",

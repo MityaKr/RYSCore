@@ -1,8 +1,8 @@
 # Карта проекта RYSCore
 
-Собрана `_shared/tools/make-map.py` 2026-12-20. Руками не править: после структурных правок пересобрать.
+Собрана `_shared/tools/make-map.py` 2026-12-22. Руками не править: после структурных правок пересобрать.
 
-Java: 115 файлов, 21336 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 116 файлов, 21479 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 115 файлов, 21336 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 682 файлов
+- `common/` — 695 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 468 файлов
-- `repo/` — 740 файлов
+- `neoforge/` — 474 файлов
+- `repo/` — 755 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -102,7 +102,7 @@ Java: 115 файлов, 21336 строк. Модули gradle: `common`. Пер�
 - `Batch` 194 — Пакетная отрисовка кора.
 - `BatchTarget` 7 — Добавляется перехватом кора к net.minecraft.client.gui.GuiGraphics: есть ли у игры несброшенная отрисовка.
 - `ContextMenu` 237 — Меню по правой кнопке с подменю (1.15.4, отзыв автора о карте 19.11: четыре пинга в один пункт «Пинг ›»).
-- `Draw` 575 — Примитивы отрисовки.
+- `Draw` 580 — Примитивы отрисовки.
 - `Field` 156 — Поле ввода с текстом темы и чипами, как в макете поиска.
 - `GlState` 52 — Смешивание и глубина в том виде, в каком их выставил код игры и модов, без запросов к драйверу.
 - `HudLayoutScreen` 146 — Окно «Расположение HUD» (1.23): строка на каждый постоянный элемент экрана, справа переключатель из четырёх углов.
@@ -115,7 +115,7 @@ Java: 115 файлов, 21336 строк. Модули gradle: `common`. Пер�
 - `NoticePlace` 62 — Где стоит уведомление семьи (1.17): чистый расчёт без игры, под JUnit.
 - `NoticeToast` 647 — Уведомление как тост игры: место и очередь даёт ToastComponent, вид и время считает ядро.
 - `Notices` 350 — Общие уведомления семьи (1.9.2).
-- `Numbers` 30 — Числа для игрока: большие значения с приставками, например 2.2к и 10м.
+- `Numbers` 62 — Числа для игрока: большие значения с приставками, например 2,2к и 10м.
 - `Onboarding` 32 — Разовые подсказки семьи (1.15): что игрок уже видел, хранится в config/ryscore/ui.json (поле seen), общее для всех миров и серверов.
 - `Pending` 112 — Правки, которые ждут ответа сервера (1.15.3).
 - `ScaledGraphics` 81 — Холст окна семьи: матрица уже приведена к единицам интерфейса, размеры экрана отвечают в них же.
@@ -178,9 +178,10 @@ Java: 115 файлов, 21336 строк. Модули gradle: `common`. Пер�
 **theme** (1)
 - `ThemeDocExampleTest` 83 — The theme and migrate flag examples in docs/for-mods.md are read by the core as the document says.
 
-**ui** (5)
+**ui** (6)
 - `AnchorsWidgetsTest` 62 — Открытый реестр виджетов HUD (1.23): id с пространством, замена по id, порядок стопки, круг углов.
 - `NoticePlaceTest` 51
+- `NumbersTest` 106 — Дробь в числах по языку клиента: запятая в русском, точка в английском и без ключа (сервер, чужой язык).
 - `PendingTest` 65
 - `SegmentLayoutTest` 53 — Отступ выбранного пункта от подложки равен со всех сторон при любом масштабе (замечание автора 24.11).
 - `UiDocExampleTest` 41 — The ui.json example in docs/for-mods.md is read by UiConfig, and a partial file keeps the defaults.
