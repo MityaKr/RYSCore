@@ -42,6 +42,7 @@ import works.repka.ryscore.action.Binding;
 import works.repka.ryscore.action.KeyDefaults;
 import works.repka.ryscore.dock.DockButton;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import net.minecraft.network.chat.Component;
 import works.repka.ryscore.dock.Dock;
 import works.repka.ryscore.ui.Notices;
@@ -146,6 +147,10 @@ public final class RYSCoreNeoForgeClient {
             KeyDefaults.apply();
             Actions.clientTick();
             Answers.clientTick();
+        });
+        // буква клавиши, закрывшей окно семьи, не печатается в поле окна под ним (1.29)
+        bus.addListener(EventPriority.HIGHEST, (ScreenEvent.CharacterTyped.Pre e) -> {
+            if (KeyedScreen.charMuted()) e.setCanceled(true);
         });
         bus.addListener((InputEvent.Key e) -> {
             if (e.getAction() != GLFW.GLFW_PRESS || Minecraft.getInstance().screen != null) return;
