@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +47,7 @@ public final class PointerHud {
         float appear, dim = 1;
         boolean seen;
         @Nullable Component source;
+        @Nullable Language language;
         String name = "", dist = "";
         float nameW, distW;
         int distKey = Integer.MIN_VALUE;
@@ -185,6 +187,12 @@ public final class PointerHud {
     }
 
     private static void texts(Chip c, Pointers.Pointer p, double d) {
+        Language language = Language.getInstance();
+        if (c.language != language) {
+            c.language = language;
+            c.source = null;
+            c.distKey = Integer.MIN_VALUE;
+        }
         if (c.source != p.name()) {
             c.source = p.name();
             c.name = Draw.ellipsize(p.name().getString(), NAME_MAX, NAME_PX, Type.Weight.SEMIBOLD);
