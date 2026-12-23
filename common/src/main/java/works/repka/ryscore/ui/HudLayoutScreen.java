@@ -2,7 +2,7 @@ package works.repka.ryscore.ui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,13 +16,14 @@ import works.repka.ryscore.ui.Type.Weight;
 /**
  * Окно «Расположение HUD» (1.23): строка на каждый постоянный элемент экрана, справа переключатель из четырёх углов.
  * Встроенные элементы семьи видны, если их мод уже рисовал их в эту игру; виджеты модов ({@link Anchors.Widget}) видны
- * всегда. Угол карты здесь не меняется: его выбирают в настройках карты.
+ * всегда. Указатель на место (1.30) стоит не в углу: у него свой переключатель «у края, снизу, выключен». Угол карты здесь
+ * не меняется: его выбирают в настройках карты.
  */
 final class HudLayoutScreen extends KeyedScreen {
     private static final float ROW_H = 24;
     private static final Anchors.Corner[] ORDER = {Anchors.Corner.TOP_LEFT, Anchors.Corner.TOP_RIGHT, Anchors.Corner.BOTTOM_LEFT, Anchors.Corner.BOTTOM_RIGHT};
 
-    private record Row(Supplier<String> label, Supplier<Anchors.Corner> corner, Consumer<Anchors.Corner> set) {}
+    private record Row(Supplier<String> label, List<Kit.Segment> segments, java.util.function.IntSupplier selected, IntConsumer pick) {}
 
     private final @Nullable Screen parent;
     private final Kit.Hits hits = new Kit.Hits();
@@ -41,14 +42,32 @@ final class HudLayoutScreen extends KeyedScreen {
 
     private static List<Row> rows() {
         List<Row> out = new ArrayList<>();
+        List<Kit.Segment> corners = segments();
         for (Anchors.Element e : Anchors.seenElements()) {
             String key = "ryscore.hud.element." + e.name().toLowerCase(java.util.Locale.ROOT);
-            out.add(new Row(() -> Component.translatable(key).getString(), () -> Anchors.corner(e), c -> Anchors.setCorner(e, c)));
+            out.add(cornerRow(() -> Component.translatable(key).getString(), corners, () -> Anchors.corner(e), i -> Anchors.setCorner(e, ORDER[i])));
         }
         for (Anchors.Widget w : Anchors.widgets()) {
-            out.add(new Row(() -> w.label().getString(), () -> Anchors.corner(w.id()), c -> Anchors.setCorner(w.id(), c)));
+            out.add(cornerRow(() -> w.label().getString(), corners, () -> Anchors.corner(w.id()), i -> Anchors.setCorner(w.id(), ORDER[i])));
+        }
+        if (Anchors.pointerRow()) {
+            Anchors.PointerPlace[] places = Anchors.PointerPlace.values();
+            List<Kit.Segment> segs = new ArrayList<>();
+            for (Anchors.PointerPlace p : places) {
+                segs.add(Kit.Segment.of(Component.translatable("ryscore.hud.pointer." + p.name().toLowerCase(java.util.Locale.ROOT)).getString()));
+            }
+            out.add(new Row(() -> Component.translatable("ryscore.hud.pointer").getString(), segs, () -> Anchors.pointerPlace().ordinal(),
+                i -> Anchors.setPointerPlace(places[i])));
         }
         return out;
+    }
+
+    private static Row cornerRow(Supplier<String> label, List<Kit.Segment> corners, Supplier<Anchors.Corner> corner, IntConsumer pick) {
+        return new Row(label, corners, () -> {
+            Anchors.Corner now = corner.get();
+            for (int i = 0; i < ORDER.length; i++) if (ORDER[i] == now) return i;
+            return 0;
+        }, pick);
     }
 
     private static List<Kit.Segment> segments() {
@@ -77,8 +96,8 @@ final class HudLayoutScreen extends KeyedScreen {
         hits.clear();
         tooltip = null;
         List<Row> rows = rows();
-        List<Kit.Segment> segs = segments();
-        float segW = Kit.segmentedWidth(t, segs);
+        float segW = 0;
+        for (Row r : rows) segW = Math.max(segW, Kit.segmentedWidth(t, r.segments()));
         int pad = 10, head = 28;
         int w = Math.min(Math.max(360, (int) Math.ceil(segW) + 150 + pad * 2), width - 16);
         int listH = rows.isEmpty() ? 24 : (int) (rows.size() * ROW_H) + 6;
@@ -98,7 +117,7 @@ final class HudLayoutScreen extends KeyedScreen {
             hits.clip(top, bottom);
             float ry = top + 3 - off;
             for (Row r : rows) {
-                if (ry + ROW_H > top && ry < bottom) row(g, t, r, segs, segW, x + pad, ry, w - pad * 2, mx, my);
+                if (ry + ROW_H > top && ry < bottom) row(g, t, r, x + pad, ry, w - pad * 2, mx, my);
                 ry += ROW_H;
             }
             hits.unclip();
@@ -124,18 +143,15 @@ final class HudLayoutScreen extends KeyedScreen {
         hits.add(cxb, (int) cy - 8, cw, cw, b -> onClose());
     }
 
-    private void row(GuiGraphics g, Theme t, Row r, List<Kit.Segment> segs, float segW, int x, float y, int w, int mx, int my) {
-        float cy = y + ROW_H / 2f;
+    private void row(GuiGraphics g, Theme t, Row r, int x, float y, int w, int mx, int my) {
+        float cy = y + ROW_H / 2f, segW = Kit.segmentedWidth(t, r.segments());
         float sx = x + w - segW;
         String label = r.label().get();
         float room = sx - x - 10;
         String shown = Draw.ellipsize(label, room, 12.5f, Weight.REGULAR);
         Draw.label(g, shown, x + 2, cy, 12.5f, Weight.REGULAR, t.c("text.primary"));
         if (!shown.equals(label) && Kit.over(mx, my, x, (int) y, (int) room, (int) ROW_H)) tooltip = List.of(label);
-        int selected = 0;
-        Anchors.Corner now = r.corner().get();
-        for (int i = 0; i < ORDER.length; i++) if (ORDER[i] == now) selected = i;
-        Kit.segmented(g, t, hits, sx, cy - Kit.SEG_H / 2f, Kit.SEG_H, segs, selected, mx, my, i -> r.set().accept(ORDER[i]));
+        Kit.segmented(g, t, hits, sx, cy - Kit.SEG_H / 2f, Kit.SEG_H, r.segments(), r.selected().getAsInt(), mx, my, r.pick());
     }
 
     @Override

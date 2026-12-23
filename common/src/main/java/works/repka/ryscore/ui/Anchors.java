@@ -48,8 +48,21 @@ public final class Anchors {
         }
     }
 
+    /** Где стоит указатель на место ({@link works.repka.ryscore.world.Pointers}, 1.30), пока места не видно. Выбор игрока. */
+    public enum PointerPlace {
+        /** У края экрана в той стороне, где место. */
+        EDGE,
+        /** Рядом над панелью предметов, стрелка поворачивается. */
+        BOTTOM,
+        /** Указателей нет. */
+        OFF
+    }
+
     private static final int STACK_GAP = 6;
     private static final Map<Corner, Integer> USED = new EnumMap<>(Corner.class);
+    /** Ширина занятого в углу вместе с отступом, за тот же кадр, что {@link #USED}. */
+    private static final Map<Corner, Integer> USED_WIDTH = new EnumMap<>(Corner.class);
+    private static final long USED_NS = 500_000_000L;
     private static long frame = -1;
     private static final Map<String, Widget> WIDGETS = new LinkedHashMap<>();
     /** Встроенные элементы, которые за эту игру уже стояли на экране: только их показывает окно расстановки. */
@@ -270,9 +283,26 @@ public final class Anchors {
         return Minecraft.getInstance().screen instanceof HudLayoutScreen;
     }
 
-    /** Есть ли что расставлять: виджеты модов или встроенные элементы, уже побывавшие на экране. */
+    /** Есть ли что расставлять: виджеты модов, встроенные элементы, уже побывавшие на экране, или указатели на места. */
     public static synchronized boolean hasLayout() {
-        return !WIDGETS.isEmpty() || !SEEN.isEmpty();
+        return !WIDGETS.isEmpty() || !SEEN.isEmpty() || pointerRow();
+    }
+
+    /** Строка указателей в окне расстановки: их уже ставил мод или игрок их когда-то переставил либо выключил. */
+    static boolean pointerRow() {
+        return works.repka.ryscore.world.Pointers.everUsed() || pointerPlace() != PointerPlace.EDGE;
+    }
+
+    /** Где стоят указатели на места (1.30). */
+    public static PointerPlace pointerPlace() {
+        return UiConfig.get().pointer;
+    }
+
+    /** Выбор игрока, пишется в {@code config/ryscore/ui.json} (поле {@code pointer}). */
+    public static void setPointerPlace(PointerPlace place) {
+        if (UiConfig.get().pointer == Objects.requireNonNull(place)) return;
+        UiConfig.get().pointer = place;
+        UiConfig.save();
     }
 
     /** Ошибка виджета пишется в лог один раз на id, а не каждый кадр. */
@@ -345,6 +375,7 @@ public final class Anchors {
         if (now != frame) {
             frame = now;
             USED.clear();
+            USED_WIDTH.clear();
         }
         int offset = USED.getOrDefault(corner, 0);
         boolean top = corner == Corner.TOP_LEFT || corner == Corner.TOP_RIGHT;
@@ -353,6 +384,18 @@ public final class Anchors {
         int x = left ? marginX : UiScale.width() - w - marginX;
         int y = top ? marginY + inset + offset : UiScale.height() - h - marginY - inset - offset;
         USED.put(corner, offset + h + STACK_GAP);
+        USED_WIDTH.merge(corner, w + marginX, Math::max);
         return new int[] {x, y};
+    }
+
+    /**
+     * Сколько места занято в углу экрана, {ширина, высота} от самого угла в единицах интерфейса (1.30): зона карты и стопка
+     * элементов последнего кадра. Для того, кто ходит по экрану и должен углы обойти (указатель на место).
+     */
+    public static int[] occupied(Corner corner) {
+        boolean fresh = Math.abs(Minecraft.getInstance().getFrameTimeNs() - frame) < USED_NS;
+        int stack = fresh ? USED.getOrDefault(corner, 0) : 0;
+        int map = mapCorner() == corner ? mapHeight() : 0;
+        return new int[] {Math.max(map, fresh ? USED_WIDTH.getOrDefault(corner, 0) : 0), stack + map};
     }
 }

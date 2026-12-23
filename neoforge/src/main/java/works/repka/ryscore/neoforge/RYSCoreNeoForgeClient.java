@@ -49,6 +49,11 @@ import works.repka.ryscore.ui.Notices;
 import works.repka.ryscore.ui.Anchors;
 import works.repka.ryscore.action.Action;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraft.world.phys.Vec3;
+import works.repka.ryscore.world.PointerHud;
+import works.repka.ryscore.world.Pointers;
 import works.repka.ryscore.ui.UiScale;
 import works.repka.ryscore.scene.SceneHooks;
 import works.repka.ryscore.theme.ThemeManager;
@@ -76,6 +81,24 @@ public final class RYSCoreNeoForgeClient {
         actionHooks(modBus);
         hudHooks(modBus);
         meterHooks();
+        pointerHooks(modBus);
+    }
+
+    /**
+     * Указатели на места (1.30, {@link Pointers}): матрица кадра снимается после мира, метки рисуются под остальным HUD, приход
+     * и срок проверяет тик, выход из мира снимает все.
+     */
+    private static void pointerHooks(IEventBus modBus) {
+        IEventBus bus = NeoForge.EVENT_BUS;
+        bus.addListener((RenderLevelStageEvent e) -> {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || !PointerHud.active()) return;
+            Vec3 at = e.getCamera().getPosition();
+            PointerHud.capture(e.getProjectionMatrix(), e.getModelViewMatrix(), at.x, at.y, at.z);
+        });
+        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS,
+            ResourceLocation.fromNamespaceAndPath(RYSCore.MOD_ID, "pointers"), (g, delta) -> PointerHud.render(g)));
+        bus.addListener((ClientTickEvent.Post e) -> Pointers.clientTick());
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> Pointers.clear());
     }
 
     /**

@@ -3,10 +3,12 @@ package works.repka.ryscore.quest;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.Preview;
 
 /**
- * Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests. Только сервер, поток сервера.
+ * Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests. Только сервер, поток
+ * сервера; с 1.30 ещё три вызова клиента: открыть книгу, открыть её на задании, узнать текущий шаг сюжета.
  * Реализует RYSQuests ({@link #provide}); без него книги нет: значения не хранятся, чтение отвечает 0, запись ничего не делает.
  *
  * <p>Два пути. Именованный счётчик ({@link #addCounter}) это число владельца прогресса под id вида {@code prolom:sections}:
@@ -55,6 +57,31 @@ public interface QuestsApi {
 
     /** Прибавляет к значению задачи, как {@link #setTaskProgress}. */
     boolean addTaskProgress(UUID owner, ResourceLocation quest, int task, int delta);
+
+    // --- книга на экране (1.30), только клиент, главный поток ---
+
+    /** Открывает книгу, как её клавиша. @return false: книги нет */
+    default boolean openBook() {
+        return false;
+    }
+
+    /**
+     * Открывает книгу на задании: его карточка раскрыта, карта стоит на нём. Окно, открытое сейчас, закрывается.
+     *
+     * @return false, и ничего не открылось: книги нет, она ещё не пришла с сервера, такого задания нет или игроку рано о нём
+     *     знать (скрытое, за стадией)
+     */
+    default boolean openQuest(ResourceLocation quest) {
+        return false;
+    }
+
+    /**
+     * Текущий шаг сюжета книги ({@code hud.story} в {@code book.json}): то, что игроку делать сейчас. Отвечает и тогда, когда
+     * игрок снял шаг с экрана. {@code null}: у книги нет сюжетной цепочки, она пройдена или следующий шаг ещё закрыт.
+     */
+    default @Nullable ResourceLocation storyStep() {
+        return null;
+    }
 
     /** Текущая реализация: «книги нет» или установленный RYSQuests. */
     static QuestsApi get() {

@@ -131,7 +131,8 @@ public final class Labels {
 
     /**
      * Готовый отбор для реализации: метки всех источников в измерении, живые, не дальше {@link #cutoff()}, сначала
-     * пинги и тревоги, потом цели, потом ближние, не больше {@link #limit()}. Упавший источник пропускается.
+     * пинги и тревоги, потом цели, потом ближние, не больше {@link #limit()}. Упавший источник пропускается. С 1.30 подпись,
+     * на месте которой стоит указатель ({@link Pointers}), сюда не попадает: метка там уже есть.
      */
     public static List<Label> visible(ResourceKey<Level> dimension, double x, double y, double z) {
         long now = System.currentTimeMillis();
@@ -139,7 +140,8 @@ public final class Labels {
         for (Source s : sources()) {
             try {
                 Collection<Label> list = s.labels(dimension);
-                if (list != null) for (Label l : list) if (l.alive(now) && l.dimension().equals(dimension)) all.add(l);
+                if (list != null) for (Label l : list) if (l.alive(now) && l.dimension().equals(dimension)
+                    && !Pointers.covers(dimension, l.x(), l.y(), l.z())) all.add(l);
             } catch (RuntimeException ignored) {
                 // чужой источник не должен ронять подписи остальных
             }
