@@ -91,6 +91,7 @@
 
 ## Масштаб и раскладка
 
+- Клавиша инвентаря (E) делает в любом окне семьи то же, что Esc (автор 24.12): окно наследует `ui.KeyedScreen` (1.29), ввод разбирает в `onKey`, `onChar`, `onPress` и говорит `typing()`, когда игрок печатает. `options.keyInventory` в окнах самим не проверять. Копии `KeyedScreen` и `CloseKey` в RYSMachines и Corebreaker можно заменить ядром.
 - Экран семьи наследует `ui.ScaledScreen`, HUD рисуется внутри `UiScale.render`. Привязки к GUI Scale игры в наших окнах нет.
 - Единица интерфейса при 100 % равна двум пикселям экрана. Базовая раскладка 640×400.
 - Окна не перекрываются: при нехватке места второстепенное сворачивается через `ui.WindowLayout`.
@@ -188,6 +189,7 @@ DockButton.builder("rysquests_book").label(Component.translatable("rysquests.doc
 | `ui.Icons` | гладкие значки; с 1.9 ещё 21 контур из макетов книги: `MAP, LIST, COMPASS, TARGET, SIDEBAR, MINUS, ROUTE, FLAG, WARN, KEY, EYE, USERS, REPEAT, SPARK, SAVE, ARCHIVE, HAND, PLAY, SKULL, CHART, BOOK`; с 1.11 карта: `HOME, LAYERS, SHIELD, PICK, NAV, COPY, ANCHOR, DOTS` |
 | `ui.Scroller` | плавная прокрутка с упором у края |
 | `ui.UiScale`, `ui.ScaledScreen` | свой масштаб окон и HUD |
+| `ui.KeyedScreen` | окно, в котором клавиша инвентаря делает то же, что Esc (1.29) |
 | `ui.WindowLayout` | окна не перекрываются |
 | `ui.Anchors` | углы постоянных элементов и зона карты; с 1.23 открытый реестр виджетов HUD (`Anchors.Widget`, ядро рисует, игрок ставит угол в окне «Расположение HUD») |
 | `ui.Kit` | шапка окна, кнопки, вкладки, счётчик, переключатель, нажимаемые места; выпадающий список, окно-вопрос, панелька, флажок, выбор «один из» |

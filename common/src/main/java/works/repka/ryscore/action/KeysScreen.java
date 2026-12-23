@@ -20,8 +20,8 @@ import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
 import works.repka.ryscore.ui.Scroller;
 import works.repka.ryscore.ui.Type.Weight;
 
@@ -35,7 +35,7 @@ import works.repka.ryscore.ui.Type.Weight;
  *   <li>действие перетаскивается на сектор колеса; «в колесо» кладёт его в выбранный или первый пустой сектор; ПКМ по сектору очищает.</li>
  * </ul>
  */
-final class KeysScreen extends ScaledScreen {
+final class KeysScreen extends KeyedScreen {
     private static final float ROW_H = 20, GROUP_H = 12, WR = 61, WIR = 24, GAP = 1.6f;
     private static final ResourceLocation WHEEL_KEY = ResourceLocation.fromNamespaceAndPath("ryscore", "wheel_key");
     /** Фильтр «Конфликты»: id группы, которой нет у действий. */
@@ -46,6 +46,8 @@ final class KeysScreen extends ScaledScreen {
     private final Scroller scroll = new Scroller();
     private final Kit.Dropdown modeDrop = new Kit.Dropdown();
     private String query = "";
+    /** Курсор в поиске. Поиск начинает и любая буква, кроме клавиши инвентаря: она закрывает окно. */
+    private boolean searching;
     private @Nullable String group;
     private ResourceLocation ring = Ring.MINE;
     private int selectedSector = -1;
@@ -100,7 +102,17 @@ final class KeysScreen extends ScaledScreen {
     // --- ввод ---
 
     @Override
-    public boolean keyPressed(int key, int scan, int mods) {
+    protected boolean grabsKeys() {
+        return capturing != null && pending == null;
+    }
+
+    @Override
+    protected boolean typing() {
+        return searching && pending == null && !modeDrop.open;
+    }
+
+    @Override
+    protected boolean onKey(int key, int scan, int mods) {
         if (modeDrop.keyPressed(key)) return true;
         if (pending != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
@@ -122,22 +134,30 @@ final class KeysScreen extends ScaledScreen {
                 return true;
             }
             offer(Binding.of(InputConstants.getKey(key, scan), mods));
+            muteChar(); // буква назначенной клавиши не начинает поиск
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
-            if (!query.isEmpty()) {
+            if (searching || !query.isEmpty()) {
                 query = "";
+                searching = false;
                 return true;
             }
             onClose();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_SLASH && !searching) {
+            searching = true;
+            muteChar();
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_BACKSPACE && !query.isEmpty()) {
+            searching = true;
             query = query.substring(0, query.offsetByCodePoints(query.length(), -1));
             scroll.reset();
             return true;
         }
-        return super.keyPressed(key, scan, mods);
+        return super.onKey(key, scan, mods);
     }
 
     private static boolean isModifier(int key) {
@@ -147,9 +167,9 @@ final class KeysScreen extends ScaledScreen {
     }
 
     @Override
-    public boolean charTyped(char c, int mods) {
+    protected boolean onChar(char c, int mods) {
         if (capturing != null || pending != null || Character.isISOControl(c)) return true;
-        if (c == '/' && query.isEmpty()) return true;
+        searching = true;
         query += c;
         scroll.reset();
         return true;
@@ -178,11 +198,12 @@ final class KeysScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double x, double y, int button) {
+    protected boolean onPress(double x, double y, int button) {
         if (capturing != null && pending == null && button >= 2) {
             offer(Binding.of(InputConstants.Type.MOUSE.getOrCreate(button), Screen.hasControlDown(), Screen.hasShiftDown(), Screen.hasAltDown()));
             return true;
         }
+        searching = false;
         if (hits.click(x, y, button)) return true;
         int s = sectorAt(x, y);
         if (s >= 0) {
@@ -275,12 +296,13 @@ final class KeysScreen extends ScaledScreen {
         Draw.cross(g, cxb + 4, (int) cy - 4, hot ? t.c("accent") : t.c("button.fg"));
         hits.add(cxb, (int) cy - 8, cw, cw, b -> onClose());
         int sx = cxb - 4 - sw;
-        t.input(g, sx, (int) cy - 8, sw, 16, !query.isEmpty());
+        t.input(g, sx, (int) cy - 8, sw, 16, searching);
+        hits.add(sx, (int) cy - 8, sw, 16, b -> searching = true);
         Icons.draw(g, Icons.Shape.MAGNIFIER, sx + 5, cy - 3.5f, 7, t.c("text.muted"));
-        if (query.isEmpty()) {
+        if (!searching && query.isEmpty()) {
             Draw.label(g, Component.translatable("ryscore.keys.search").getString(), sx + 16, cy, 12.5f, Weight.REGULAR, t.c("text.muted"));
         } else {
-            boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+            boolean blink = searching && (System.currentTimeMillis() / 500) % 2 == 0;
             Draw.label(g, Draw.ellipsize(query, sw - 30, 12.5f, Weight.REGULAR) + (blink ? "|" : ""), sx + 16, cy, 12.5f, Weight.REGULAR, t.c("text.primary"));
         }
         Paint.kbd(g, "/", sx + sw - 12, cy, 10.5f, t.c("button.bg"), t.c("button.border"), t.c("text.muted"));

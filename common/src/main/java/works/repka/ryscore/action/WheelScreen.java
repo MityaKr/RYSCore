@@ -16,7 +16,7 @@ import works.repka.ryscore.theme.ThemeManager;
 import works.repka.ryscore.ui.Draw;
 import works.repka.ryscore.ui.Icons;
 import works.repka.ryscore.ui.Kit;
-import works.repka.ryscore.ui.ScaledScreen;
+import works.repka.ryscore.ui.KeyedScreen;
 import works.repka.ryscore.ui.Scroller;
 import works.repka.ryscore.ui.Type.Weight;
 
@@ -26,7 +26,7 @@ import works.repka.ryscore.ui.Type.Weight;
  * <ul>
  *   <li>держать Ё: мышь выбирает сектор, отпустить — выполнить, отпустить в середине — ничего;</li>
  *   <li>нажать и отпустить: колесо остаётся, выбор кликом, в середине «Настроить»;</li>
- *   <li>1–8 выбирают сектор, колесо мыши и Tab листают кольца, Esc закрывает;</li>
+ *   <li>1–8 выбирают сектор, колесо мыши и Tab листают кольца, Esc и клавиша инвентаря закрывают;</li>
  *   <li>в секторе только значок и короткое название, подпись наведённого сектора или строки видна в середине (1.16);</li>
  *   <li>сектор с подменю отмечен у края: шеврон у списка, три точки у набора действий;</li>
  *   <li>сектор с подменю («Перенести…», «Места сервера», «Пинг команде») открывает его панелью рядом, колесо остаётся на месте
@@ -34,7 +34,7 @@ import works.repka.ryscore.ui.Type.Weight;
  * </ul>
  * Мир не на паузе, камера не крутится: курсор свободен, пока колесо открыто. Цвета колеса тёмные в любой теме (токены {@code wheel.*}).
  */
-final class WheelScreen extends ScaledScreen {
+final class WheelScreen extends KeyedScreen {
     private static final float R = 88, IR = 36, GAP = 1.6f;
     private static final long HOLD_MS = 250;
     private static final float LIST_W = 160, ROW_H = 17, SUB_GAP = 14, MARGIN = 6, LABEL_H = 7, LABEL_PAD = 2.5f;
@@ -137,6 +137,12 @@ final class WheelScreen extends ScaledScreen {
 
     // --- ввод ---
 
+    /** В длинном подменю поиск всегда ждёт букв. */
+    @Override
+    protected boolean typing() {
+        return searchable();
+    }
+
     private boolean wheelKeyDown() {
         InputConstants.Key k = Binding.keyOf(Actions.WHEEL);
         long window = Minecraft.getInstance().getWindow().getWindow();
@@ -213,7 +219,7 @@ final class WheelScreen extends ScaledScreen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scan, int mods) {
+    protected boolean onKey(int key, int scan, int mods) {
         if (Actions.WHEEL.matches(key, scan)) {
             if (!holding && System.currentTimeMillis() - openedAt > HOLD_MS) onClose();
             return true;
@@ -258,11 +264,11 @@ final class WheelScreen extends ScaledScreen {
                 }
             }
         }
-        return super.keyPressed(key, scan, mods);
+        return super.onKey(key, scan, mods);
     }
 
     @Override
-    public boolean charTyped(char c, int mods) {
+    protected boolean onChar(char c, int mods) {
         if (subs.isEmpty() || Character.isISOControl(c)) return false;
         if (!searchable()) return true;
         if (query.isEmpty() && c >= '1' && c <= '8') return true; // цифру уже забрал сектор
@@ -296,7 +302,7 @@ final class WheelScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double x, double y, int button) {
+    protected boolean onPress(double x, double y, int button) {
         if (hits.click(x, y, button)) return true;
         if (overList(x, y)) return true;
         int s = sectorAt(x, y);

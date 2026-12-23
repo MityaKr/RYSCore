@@ -521,8 +521,8 @@ public final class Actions {
         keyMods = mods;
     }
 
-    /** Модификатор клавиши игры во флагах GLFW (0 без модификатора). */
-    static int modsOf(KeyMapping k) {
+    /** Модификатор клавиши игры во флагах GLFW (0 без модификатора). Открыт с 1.29. */
+    public static int modsOf(KeyMapping k) {
         return keyMods.applyAsInt(k);
     }
 

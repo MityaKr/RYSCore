@@ -18,7 +18,7 @@ import works.repka.ryscore.ui.Type.Weight;
  * Встроенные элементы семьи видны, если их мод уже рисовал их в эту игру; виджеты модов ({@link Anchors.Widget}) видны
  * всегда. Угол карты здесь не меняется: его выбирают в настройках карты.
  */
-final class HudLayoutScreen extends ScaledScreen {
+final class HudLayoutScreen extends KeyedScreen {
     private static final float ROW_H = 24;
     private static final Anchors.Corner[] ORDER = {Anchors.Corner.TOP_LEFT, Anchors.Corner.TOP_RIGHT, Anchors.Corner.BOTTOM_LEFT, Anchors.Corner.BOTTOM_RIGHT};
 
@@ -60,7 +60,7 @@ final class HudLayoutScreen extends ScaledScreen {
     }
 
     @Override
-    protected boolean onClick(double x, double y, int button) {
+    protected boolean onPress(double x, double y, int button) {
         hits.click(x, y, button);
         return true;
     }

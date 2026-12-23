@@ -885,6 +885,14 @@ public interface MapApi {
             return false;
         }
 
+        /**
+         * Игрок печатает в поле вкладки: клавиша инвентаря идёт в поле буквой. Иначе она приходит в {@link #key} как Esc,
+         * а не взятая вкладкой закрывает карту. С 1.29.
+         */
+        default boolean typing() {
+            return false;
+        }
+
         /** Что ищет поле шапки на этой вкладке. */
         default List<Hit> search(String query) {
             return List.of();
