@@ -550,6 +550,34 @@ Places.provide(ResourceLocation.parse("mymod:rock"), () -> ClientState.rock == n
 - `QuestsApi.get().openQuest(id)`: открыть книгу на задании. `false`, и ничего не открылось, если книги нет, такого задания нет или игроку рано о нём знать.
 - `QuestsApi.get().openBook()`: открыть книгу, как её клавиша.
 - `QuestsApi.get().storyStep()`: id текущего шага сюжета или `null`.
+- `QuestsApi.get().questFor(build)`: задание, которое ждёт эту постройку (`QuestRef`: id и название), или `null` (1.32). Для чипа «Задание» в окне машины.
+
+### `builds.Builds` и `builds.ClientBuilds`: постройки (`@Preview`, 1.32)
+
+Многоблочная постройка под одним id: сколько блоков уже стоит у команды, чего не хватает, строила ли она её раньше, как она выглядит. Отвечает мод, который такие постройки описывает (RYSMachines: id постройки это id машины), спрашивают книга, просмотрщик рецептов, ваш мод. Нет мода или id: `null`, 0, пустой список.
+
+Сервер, `Builds`:
+
+```java
+BuildProgress p = Builds.progress(team, ResourceLocation.parse("mypack:kiln"), 1); // null: такой постройки нет
+if (p != null && !p.done()) show(p.have(), p.need(), p.missing());                 // «113 из 144» и строки «не хватает»
+Builds.show(player, build, 1);                                                      // NOTHING, PLACE или GHOST
+
+Builds.listen(new Builds.Listener() {
+    public void onBuilt(UUID team, ResourceLocation build, int stage) { }           // впервые собрана или новая ступень
+    public void onProgress(UUID team, ResourceLocation build) { }                   // ход изменился, не чаще раза в секунду
+});
+```
+
+- Владелец это UUID игрока или команды, `null`: все игроки сервера. `best(owners, …)` берёт лучший ответ нескольких владельцев.
+- Засчитанная постройка остаётся засчитанной: разобрали, а `done` по-прежнему `true`.
+- Главного блока ещё нет: `have` 0, `at` равно `null`, он первый в `missing`. В счёт блоков он не входит.
+- `have == need`, а `done` ложно: на местах постройки стоят чужие блоки, их `wrong`.
+- `BuildProgress.STREAM_CODEC` готов для вашего пакета: на клиент ход сам не ходит.
+
+Клиент, `ClientBuilds`: `name`, `icon`, `stages`, `preview(build, stage)` для `scene.SceneView`, `builtStage(build)` для команды игрока, `of(предмет)` узнаёт постройку по контроллеру. Ответы можно запоминать до смены `version()`.
+
+Свой мод с постройками: `Builds.register(BuildSource)` в конструкторе мода, `ClientBuilds.register(BuildView)` в клиентском. О переменах зовите `Builds.built`, `Builds.changed` и `ClientBuilds.changed`.
 
 ### `action.*`: действия, колесо, клавиши, ответы
 

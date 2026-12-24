@@ -105,6 +105,25 @@ public interface QuestsApi {
         return null;
     }
 
+    /**
+     * Задание книги для чипа чужого окна (1.32).
+     *
+     * @param quest задание, для {@link #openQuest}
+     * @param title его название
+     */
+    record QuestRef(ResourceLocation quest, Component title) {}
+
+    /**
+     * Задание, которое сейчас ждёт эту постройку (1.32): открытое игроку, видимое и ещё не сделанное. Несколько: шаг сюжета,
+     * затем первое по порядку книги. {@code null}: такого нет, книги нет, она ещё не пришла с сервера или старше 1.32; тогда мод
+     * ничего не показывает. Клиент, главный поток, можно звать каждую секунду.
+     *
+     * @param build id постройки из {@code builds.Builds}, у машин RYSMachines id машины
+     */
+    default @Nullable QuestRef questFor(ResourceLocation build) {
+        return null;
+    }
+
     /** Текущая реализация: «книги нет» или установленный RYSQuests. */
     static QuestsApi get() {
         return Holder.current;
