@@ -650,13 +650,15 @@ final class KeysScreen extends KeyedScreen {
             if (capturing != null && pending == null) hits.add((int) cx, (int) cy - 6, (int) cw, 12, b -> offer(Binding.of(k, false, false, false)));
             cx += cw + 3;
         }
-        // врезка с пояснением
+        // врезка с пояснением: одна строка, остальное в подсказке значка «i»
         float ny = cy + 12;
         String note = Component.translatable("ryscore.keys.note").getString();
         List<String> lines = Draw.wrapLabel(note, w - 24, 12, Weight.REGULAR, 4);
         float nh = lines.size() * 8 + 9;
         Draw.roundBox(g, x, ny, w, nh, 4, t.c("callout.bg"), t.c("card.border"));
-        Draw.info(g, x + 6, ny + 5, 7, t.c("text.muted"));
+        boolean noteHot = Kit.over(mx, my, x, (int) ny, w, (int) nh);
+        Draw.info(g, x + 6, ny + 5, 7, noteHot ? t.c("text.primary") : t.c("text.muted"));
+        if (noteHot) tooltip = List.of(Component.translatable("ryscore.keys.note.more").getString());
         for (int i = 0; i < lines.size(); i++) Draw.label(g, lines.get(i), x + 17, ny + 8.5f + i * 8, 12, Weight.REGULAR, t.c("text.secondary"));
     }
 
