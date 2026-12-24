@@ -45,7 +45,7 @@ public final class Actions {
     /** Клавиша колеса: Ё ({@code `}), в RepYS свободна (вопрос 3 плана, проверено по options.txt 19.11). */
     public static final KeyMapping WHEEL = new KeyMapping("key.ryscore.wheel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
     /**
-     * Сектор-круг ядра «Перенести…» (1.15): все способы перенести себя, кроме дома и «назад», одним сектором. Появляется,
+     * Сектор-круг ядра «Телепорт…» (1.15): все способы перенести себя, кроме дома и «назад», одним сектором. Появляется,
      * когда есть хоть одно из его действий; мод добавляет своё через {@code suggest(TRAVEL, id)}.
      */
     public static final ResourceLocation TRAVEL = ResourceLocation.fromNamespaceAndPath(RYSCore.MOD_ID, "travel");
@@ -173,7 +173,7 @@ public final class Actions {
         return null;
     }
 
-    /** «Перенести…» из тех действий, что есть; null, если ни одного. */
+    /** «Телепорт…» из тех действий, что есть; null, если ни одного. */
     private static @Nullable Action travel(Map<ResourceLocation, Action> have) {
         List<ResourceLocation> ids = new ArrayList<>(TRAVEL_CHILDREN);
         for (ResourceLocation id : SUGGESTED.getOrDefault(TRAVEL, List.of())) if (!ids.contains(id)) ids.add(id);

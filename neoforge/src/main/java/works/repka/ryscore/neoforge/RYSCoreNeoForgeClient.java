@@ -103,7 +103,7 @@ public final class RYSCoreNeoForgeClient {
 
     /**
      * Счётчики на экране (1.26, {@link Meters}): виджет {@code ryscore:meters}, закреплённое уходит серверу при входе и
-     * при изменении (если сервер знает канал), щелчки по строкам в открытом чате и окне «Расположение HUD».
+     * при изменении (если сервер знает канал), щелчки по строкам в открытом чате и окне «Расположение на экране».
      */
     private static void meterHooks() {
         Meters.clientStart();
@@ -122,7 +122,7 @@ public final class RYSCoreNeoForgeClient {
 
     /**
      * Виджеты HUD модов (1.23, {@link Anchors.Widget}): ядро рисует их поверх HUD игры в углах, которые выбрал игрок;
-     * окно «Расположение HUD» открывается действием колеса и из окна «Клавиши».
+     * окно «Расположение на экране» открывается действием колеса и из окна «Клавиши».
      */
     private static void hudHooks(IEventBus modBus) {
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(

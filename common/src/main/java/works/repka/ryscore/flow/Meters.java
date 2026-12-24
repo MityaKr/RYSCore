@@ -29,7 +29,7 @@ import works.repka.ryscore.RYSCore;
  *
  * <p>Клиент. Кнопка мода закрепляет и открепляет ({@link #pin}, {@link #unpin}), закреплённое ядро хранит в
  * {@code config/ryscore/meters.json} по миру или серверу. Виджет {@code ryscore:meters} рисует ядро через реестр HUD
- * ({@code ui.Anchors.Widget}), до {@link #LIMIT} строк. Щелчок по строке при открытом чате или окне «Расположение HUD»
+ * ({@code ui.Anchors.Widget}), до {@link #LIMIT} строк. Щелчок по строке при открытом чате или окне «Расположение на экране»
  * выполняет её действие ({@link #action}), правая кнопка снимает строку с экрана.
  *
  * <pre>{@code
@@ -49,7 +49,7 @@ public final class Meters {
     public static final int LIMIT = 6;
     /** Длина ключа строки, символов. */
     public static final int KEY_MAX = 256;
-    /** Id виджета в окне «Расположение HUD». */
+    /** Id виджета в окне «Расположение на экране». */
     public static final String WIDGET = "ryscore:meters";
     /**
      * Действие ядра «показать место»: если стоит карта ({@code map.MapApi}), открывает её на {@link Meter#place()};

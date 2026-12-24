@@ -235,7 +235,7 @@ public final class Meter {
             return this;
         }
 
-        /** Действие по щелчку по строке при открытом чате или окне «Расположение HUD»; null снимает. */
+        /** Действие по щелчку по строке при открытом чате или окне «Расположение на экране»; null снимает. */
         public Builder action(@Nullable ResourceLocation command, @Nullable CompoundTag args) {
             this.action = command;
             this.args = args == null ? new CompoundTag() : args.copy();
