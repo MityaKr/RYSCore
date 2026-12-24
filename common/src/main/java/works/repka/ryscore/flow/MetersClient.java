@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.RYSCore;
+import works.repka.ryscore.SafeFile;
 import works.repka.ryscore.map.MapApi;
 import works.repka.ryscore.theme.Theme;
 import works.repka.ryscore.ui.Anchors;
@@ -180,12 +180,8 @@ final class MetersClient {
         for (Meters.Pin p : PINNED) list.add(new Saved(p.source().toString(), p.key()));
         if (list.isEmpty()) s.worlds.remove(world);
         else s.worlds.put(world, list);
-        Path f = file();
         try {
-            Files.createDirectories(f.getParent());
-            try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
-                GSON.toJson(s, w);
-            }
+            SafeFile.write(file(), GSON.toJson(s));
         } catch (IOException e) {
             RYSCore.LOG.warn("Pinned meters not saved: {}", e.toString());
         }

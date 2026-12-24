@@ -137,6 +137,11 @@ final class WheelScreen extends KeyedScreen {
 
     // --- ввод ---
 
+    /** Своя клавиша игрока сработала в мире ({@link Actions#keyPressed}): её буква не печатается в открывшееся окно. */
+    static void muteKeyChar() {
+        muteChar();
+    }
+
     /** В длинном подменю поиск всегда ждёт букв. */
     @Override
     protected boolean typing() {

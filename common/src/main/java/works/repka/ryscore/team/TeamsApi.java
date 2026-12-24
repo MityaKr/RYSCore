@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -235,7 +236,8 @@ public interface TeamsApi {
     }
 
     final class Holder {
-        private static final List<Listener> LISTENERS = new ArrayList<>();
+        /** Моды подписываются из конструкторов, а те идут в нескольких потоках. */
+        private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
         private static final Map<String, ModPermission> PERMISSIONS = new LinkedHashMap<>();
         /** Двенадцать цветов команды, различимых по яркости: те же, что у RYSTeams. */
         private static final int[] COLORS = {0x2E8B57, 0x3A7BD5, 0x7A4FD1, 0xC0392B, 0xD47C3E, 0xE4B23C,

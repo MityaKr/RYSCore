@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,6 +11,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import org.slf4j.LoggerFactory;
+import works.repka.ryscore.SafeFile;
 
 /** Настройки вида, общие для семьи: {@code config/ryscore/ui.json}. */
 final class UiConfig {
@@ -65,10 +65,7 @@ final class UiConfig {
     static void save() {
         Path file = file();
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(get(), writer);
-            }
+            SafeFile.write(file, GSON.toJson(get()));
         } catch (IOException e) {
             LoggerFactory.getLogger(UiConfig.class).warn("View settings not saved: {}", e.toString());
         }

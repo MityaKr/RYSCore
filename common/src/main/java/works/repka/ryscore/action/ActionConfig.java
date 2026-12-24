@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
+import works.repka.ryscore.SafeFile;
 
 /**
  * Клавиши и колесо игрока (1.14): {@code config/ryscore/keys.json}. Хранится у игрока, а не в мире: те же клавиши
@@ -52,10 +52,7 @@ final class ActionConfig {
 
     void save(Path file) {
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(this, writer);
-            }
+            SafeFile.write(file, GSON.toJson(this));
         } catch (IOException e) {
             LoggerFactory.getLogger(ActionConfig.class).warn("Family keys not saved: {}", e.toString());
         }

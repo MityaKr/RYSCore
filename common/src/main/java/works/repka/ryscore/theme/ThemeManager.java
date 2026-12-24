@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import works.repka.ryscore.RYSCore;
+import works.repka.ryscore.SafeFile;
 
 /**
  * Темы читаются из ресурспаков: {@code assets/<namespace>/ryscore_themes/<имя>.json}.
@@ -116,11 +117,9 @@ public final class ThemeManager {
 
     private static void save(String id) {
         try {
-            Path file = file();
-            Files.createDirectories(file.getParent());
             JsonObject json = new JsonObject();
             json.addProperty("theme", id);
-            Files.writeString(file, json.toString(), StandardCharsets.UTF_8);
+            SafeFile.write(file(), json.toString());
         } catch (Exception e) {
             RYSCore.LOG.warn("Could not save the theme choice: {}", e.toString());
         }

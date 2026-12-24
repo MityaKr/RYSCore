@@ -52,6 +52,7 @@ public final class Actions {
     private static final List<ResourceLocation> TRAVEL_CHILDREN = List.of(rl("rysmap:spawn"), rl("rysmap:places"), rl("rysmap:team_home"),
         rl("rysmap:players"), rl("rysmap:bed"), rl("rysmap:rtp"));
 
+    // REGISTERED, PROVIDERS и SUGGESTED моды пополняют из конструкторов, а те идут в нескольких потоках: запись и копия под замком реестра
     private static final Map<ResourceLocation, Action> REGISTERED = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Supplier<? extends Collection<Action>>> PROVIDERS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Ring> RINGS = new LinkedHashMap<>();
@@ -90,19 +91,27 @@ public final class Actions {
 
     /** Регистрирует действие; то же id заменяет прежнее. */
     public static void register(Action action) {
-        REGISTERED.put(action.id(), action);
+        synchronized (REGISTERED) {
+            REGISTERED.put(action.id(), action);
+        }
         changed();
     }
 
     public static void unregister(ResourceLocation id) {
-        REGISTERED.remove(id);
-        PROVIDERS.remove(id);
+        synchronized (REGISTERED) {
+            REGISTERED.remove(id);
+        }
+        synchronized (PROVIDERS) {
+            PROVIDERS.remove(id);
+        }
         changed();
     }
 
     /** Поставщик меняющегося списка действий: опрашивается при открытии колеса, окна и при нажатии своей клавиши. */
     public static void provider(ResourceLocation id, Supplier<? extends Collection<Action>> provider) {
-        PROVIDERS.put(id, provider);
+        synchronized (PROVIDERS) {
+            PROVIDERS.put(id, provider);
+        }
         changed();
     }
 
@@ -113,8 +122,16 @@ public final class Actions {
 
     /** Подсказка умолчания: действие встаёт в первый свободный сектор кольца после умолчаний кольца. */
     public static void suggest(ResourceLocation ring, ResourceLocation action) {
-        List<ResourceLocation> list = SUGGESTED.computeIfAbsent(ring, k -> new ArrayList<>());
-        if (!list.contains(action)) list.add(action);
+        synchronized (SUGGESTED) {
+            List<ResourceLocation> list = SUGGESTED.computeIfAbsent(ring, k -> new ArrayList<>());
+            if (!list.contains(action)) list.add(action);
+        }
+    }
+
+    private static List<ResourceLocation> suggested(ResourceLocation ring) {
+        synchronized (SUGGESTED) {
+            return new ArrayList<>(SUGGESTED.getOrDefault(ring, List.of()));
+        }
     }
 
     /** Мод закрыл кнопку панели семьи своим действием: кнопка не дублируется в «Окнах». */
@@ -142,8 +159,15 @@ public final class Actions {
     }
 
     private static List<Action> collect() {
-        Map<ResourceLocation, Action> out = new LinkedHashMap<>(REGISTERED);
-        for (var p : PROVIDERS.values()) {
+        Map<ResourceLocation, Action> out;
+        synchronized (REGISTERED) {
+            out = new LinkedHashMap<>(REGISTERED);
+        }
+        List<Supplier<? extends Collection<Action>>> providers;
+        synchronized (PROVIDERS) {
+            providers = new ArrayList<>(PROVIDERS.values());
+        }
+        for (var p : providers) {
             try {
                 Collection<Action> list = p.get();
                 if (list != null) for (Action a : list) out.putIfAbsent(a.id(), a);
@@ -162,7 +186,10 @@ public final class Actions {
 
     /** Действие по id: в реестре, у поставщиков, в списках действий («Места сервера…» → место «oil») и среди кнопок панели. */
     public static @Nullable Action get(ResourceLocation id) {
-        Action a = REGISTERED.get(id);
+        Action a;
+        synchronized (REGISTERED) {
+            a = REGISTERED.get(id);
+        }
         if (a != null) return a;
         List<Action> all = all();
         for (Action x : all) if (x.id().equals(id)) return x;
@@ -176,7 +203,7 @@ public final class Actions {
     /** «Телепорт…» из тех действий, что есть; null, если ни одного. */
     private static @Nullable Action travel(Map<ResourceLocation, Action> have) {
         List<ResourceLocation> ids = new ArrayList<>(TRAVEL_CHILDREN);
-        for (ResourceLocation id : SUGGESTED.getOrDefault(TRAVEL, List.of())) if (!ids.contains(id)) ids.add(id);
+        for (ResourceLocation id : suggested(TRAVEL)) if (!ids.contains(id)) ids.add(id);
         List<Action> children = new ArrayList<>();
         for (ResourceLocation id : ids) {
             Action a = have.get(id);
@@ -248,7 +275,7 @@ public final class Actions {
             }
         }
         List<ResourceLocation> ids = Ring.layout(saved, r == null ? List.of() : r.defaults(),
-            SUGGESTED.getOrDefault(ring, List.of()), fallback, byId::containsKey);
+            suggested(ring), fallback, byId::containsKey);
         List<Action> out = new ArrayList<>(Ring.SECTORS);
         for (ResourceLocation id : ids) out.add(id == null ? null : byId.get(id));
         return out;
@@ -465,6 +492,8 @@ public final class Actions {
             run(a);
             any = true;
         }
+        // буква той же клавиши приходит следом, уже в открытое действием окно: в его поиск она не печатается
+        if (any && key.getType() != InputConstants.Type.MOUSE) WheelScreen.muteKeyChar();
         return any;
     }
 

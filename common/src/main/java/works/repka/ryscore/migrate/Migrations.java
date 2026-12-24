@@ -70,7 +70,9 @@ public final class Migrations {
     /** Что копируется всегда, относительно папки мира. */
     static final List<String> BACKUP = List.of("ftbteams", "ftbchunks", "ftbquests");
 
+    /** Прогон шагов: держится до конца переноса, у клиента это минуты. */
     private static final Object LOCK = new Object();
+    /** Замок у списка свой: статус и подсказки команды читают его в потоке сервера и не ждут прогона. */
     private static final Map<String, Step> STEPS = new LinkedHashMap<>();
     private static volatile Predicate<String> loaded = id -> false;
     private static volatile Function<String, String> versions = id -> "";
@@ -389,14 +391,14 @@ public final class Migrations {
     /** Регистрирует шаг. Тот же id заменяет прежний. Звать при запуске мода. */
     public static void register(Step step) {
         Objects.requireNonNull(step.id(), "id");
-        synchronized (LOCK) {
+        synchronized (STEPS) {
             STEPS.put(step.id(), step);
         }
     }
 
     /** Шаги по порядку. */
     public static List<Step> steps() {
-        synchronized (LOCK) {
+        synchronized (STEPS) {
             List<Step> out = new ArrayList<>(STEPS.values());
             out.sort(Comparator.comparingInt(Step::order).thenComparing(Step::id));
             return out;
@@ -404,7 +406,7 @@ public final class Migrations {
     }
 
     public static @Nullable Step step(String id) {
-        synchronized (LOCK) {
+        synchronized (STEPS) {
             return STEPS.get(id);
         }
     }
@@ -417,7 +419,7 @@ public final class Migrations {
 
     /** Для проверок: пустой реестр и загрузчик по умолчанию. */
     static void reset() {
-        synchronized (LOCK) {
+        synchronized (STEPS) {
             STEPS.clear();
         }
         loaded = id -> false;

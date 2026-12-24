@@ -13,6 +13,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -299,5 +302,38 @@ class MigrationsTest {
         assertNull(r.outcome("teams"));
         assertTrue(Files.isRegularFile(state.resolve("migrate.json")));
         assertFalse(Files.exists(state.resolve("backup")));
+    }
+
+    /** 1.32.1: клиентский шаг идёт минуты в своём потоке, статус команды и подсказки его не ждут. */
+    @Test
+    void statusDoesNotWaitForClientStep() throws Exception {
+        flag("{\"v\":1,\"steps\":[\"map\"]}");
+        CountDownLatch running = new CountDownLatch(1), release = new CountDownLatch(1);
+        Migrations.register(new Migrations.Step() {
+            @Override public String id() { return "map"; }
+            @Override public int order() { return 40; }
+            @Override public Migrations.Side side() { return Migrations.Side.CLIENT; }
+            @Override public boolean needed(Migrations.Context c) { return true; }
+            @Override public Migrations.Report run(Migrations.Context c) throws IOException {
+                running.countDown();
+                try {
+                    release.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    throw new IOException(e);
+                }
+                return Migrations.Report.create();
+            }
+        });
+        Migrations.register(step("teams", 10));
+        CompletableFuture<Migrations.Result> client = Migrations.runClient(game, game.resolve("rysmap/world-key"), Map.of());
+        try {
+            assertTrue(running.await(10, TimeUnit.SECONDS));
+            List<String> status = CompletableFuture.supplyAsync(() -> Migrations.describe(game, world)).get(5, TimeUnit.SECONDS);
+            assertTrue(status.stream().anyMatch(l -> l.startsWith("teams (10)")), status.toString());
+            assertFalse(client.isDone());
+        } finally {
+            release.countDown();
+        }
+        assertEquals(Migrations.Status.DONE, client.get(10, TimeUnit.SECONDS).outcome("map").status());
     }
 }

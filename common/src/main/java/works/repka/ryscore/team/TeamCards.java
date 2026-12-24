@@ -2,6 +2,7 @@ package works.repka.ryscore.team;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -19,8 +20,9 @@ public final class TeamCards {
     /** Карточка с подписью справа от заголовка и полосой прогресса; progress меньше нуля означает «без полосы». */
     public record Detailed(Card card, @Nullable Component tag, float progress) {}
 
-    private static final List<Supplier<Card>> PROVIDERS = new ArrayList<>();
-    private static final List<Supplier<Detailed>> DETAILED = new ArrayList<>();
+    // моды регистрируют карточки из конструкторов, а те идут в нескольких потоках
+    private static final List<Supplier<Card>> PROVIDERS = new CopyOnWriteArrayList<>();
+    private static final List<Supplier<Detailed>> DETAILED = new CopyOnWriteArrayList<>();
 
     private TeamCards() {}
 
