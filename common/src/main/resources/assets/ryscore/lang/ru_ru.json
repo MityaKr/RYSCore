@@ -73,7 +73,7 @@
   "ryscore.action.travel.detail": "способов: %s",
   "ryscore.wheel.back": "Назад",
   "ryscore.keys.nested": "второй круг: %s",
-  "ryscore.intro.keys.title": "Клавиши семьи",
+  "ryscore.intro.keys.title": "Клавиши модов RYS",
   "ryscore.intro.keys.long": "%s колесо действий · %s и %s ответ на запрос",
   "ryscore.intro.keys.short": "%s колесо действий",
   "ryscore.intro.keys.open": "Открыть клавиши",

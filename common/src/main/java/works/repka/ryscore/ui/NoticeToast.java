@@ -29,6 +29,11 @@ final class NoticeToast implements Toast {
     private static final long AFTER_HOVER = 1500;
     /** Масштаб семьи для уведомлений, как у HUD, не ниже 75 %: полтора пикселя экрана в единице. */
     private static final double MIN_PIXELS = 1.5;
+    /** Уже этого карточка рядом с окном не сужается. */
+    private static final float NARROW = 100;
+    /** Строка текста и сколько их бывает (1.31): слово не обрывается, пока влезает в две. */
+    private static final float LINE_H = 7.5f;
+    private static final int LINES = 2;
     /** Зелёный шарик опыта: цвет значка, задуманный различимым. */
     private static final int XP_COLOR = 0xFF7ED321;
 
@@ -44,6 +49,7 @@ final class NoticeToast implements Toast {
     private @org.jetbrains.annotations.Nullable String layoutTheme;
     private double layoutPixels = -1;
     private int layoutCount = -1;
+    private float layoutWide = -1;
     private float[] cross;
     /** Место в колонке тостов игры и верх своего места (1.17): выше верха карточка обрезается, пока выезжает и уходит. */
     int slot = -1;
@@ -97,14 +103,7 @@ final class NoticeToast implements Toast {
         return UiScale.toGui(units * zoom());
     }
 
-    /** Место «справа»: колонка тостов игры, верх места {@code top}. */
-    void placed(int index, float top) {
-        slot = index;
-        this.top = top;
-        stackY = top;
-    }
-
-    /** Место в своей стопке («по центру», «слева»): подъезжает к {@code target} плавно, когда карточка выше ушла. */
+    /** Место карточки: подъезжает к {@code target} плавно, когда карточка выше ушла. */
     float stackTo(int index, float target) {
         long now = Util.getMillis();
         stackY = slot < 0 ? target : NoticePlace.approach(stackY, target, now - stackAt);
@@ -162,7 +161,19 @@ final class NoticeToast implements Toast {
 
     @Override
     public int width() {
-        return (int) Math.ceil(gui(W));
+        return (int) Math.ceil(gui(wide()));
+    }
+
+    /** Ширина карточки в её единицах: рядом с окном семьи уже, если так она встаёт справа от него (1.31). */
+    private float wide() {
+        double free = Notices.freeRight();
+        if (free == Double.MAX_VALUE) return W;
+        float min = NARROW;
+        if (notice.kind == Notice.Kind.BUTTONS) {
+            min = 5 + 6 + (notice.timer == null ? 0 : timerW() + 4);
+            for (Notice.Button b : notice.buttons) min += buttonWidth(b) + 3;
+        }
+        return NoticePlace.beside((float) Math.floor(UiScale.fromGui(free) / zoom()), W, Math.max(NARROW, min));
     }
 
     @Override
@@ -204,7 +215,7 @@ final class NoticeToast implements Toast {
             || (notice.alive != null ? !alive : elapsed >= notice.millis);
         leaving = gone;
         long age = now - first;
-        float z = zoom(), shift = (float) UiScale.fromGui(width()) / z - W;
+        float z = zoom(), shift = (float) UiScale.fromGui(width()) / z - layout().w;
         boolean lit = hover;
         // выезд сверху: выше верха своего места карточку не видно (место под картой, боссбаром или соседом)
         boolean clip = top >= 0 && gy < top;
@@ -229,48 +240,55 @@ final class NoticeToast implements Toast {
     /** Отсчёт в шапке, а не в ряду кнопок; считается вместе с раскладкой. */
     private boolean timerTop;
 
-    private record Layout(float w, float h, List<String> title, String line, List<String> rowLines) {}
+    private record Layout(float w, float h, List<String> title, List<String> lines, List<String> rowLines) {}
+
+    private static final float TITLE_H = 8.5f;
+
+    private float textH(Layout l) {
+        return l.lines.size() * LINE_H;
+    }
 
     private Layout layout() {
         Theme t = ThemeManager.get();
         double pixels = UiScale.pixels();
-        if (layout != null && t.id.equals(layoutTheme) && pixels == layoutPixels && count == layoutCount) return layout;
+        float W = wide();
+        if (layout != null && t.id.equals(layoutTheme) && pixels == layoutPixels && count == layoutCount && W == layoutWide) return layout;
+        layoutWide = W;
         layoutTheme = t.id;
         layoutPixels = pixels;
         layoutCount = count;
         layout = switch (notice.kind) {
             case CARD -> {
                 float textW = W - 5 - 19 - 5.5f - 6 - reserve();
-                if (notice.progress != null) {
-                    yield new Layout(W, 37.5f, List.of(Draw.ellipsize(notice.title, textW, 13, Weight.SEMIBOLD)),
-                        fit(notice.lines, textW, 11.5f, Weight.REGULAR), List.of());
-                }
-                List<String> title = Draw.wrapLabel(notice.title, textW, 13, Weight.SEMIBOLD, 2);
-                yield new Layout(W, title.size() > 1 ? 37.5f : 29, title, fit(notice.lines, textW, 11.5f, Weight.REGULAR), List.of());
+                List<String> title = Draw.wrapLabel(notice.title, textW, 13, Weight.SEMIBOLD, 2), lines = fit(notice.lines, textW, 11.5f, Weight.REGULAR);
+                int rows = title.size() + Math.max(1, lines.size());
+                // три строки встают в одно место колонки игры (32), четыре уже в два
+                float h = notice.progress != null ? 15.5f + title.size() * TITLE_H + 6 + Math.max(1, lines.size()) * LINE_H
+                    : rows == 2 ? 29 : Math.max(29, 7 + title.size() * TITLE_H + lines.size() * LINE_H);
+                yield new Layout(W, h, title, lines, List.of());
             }
             case BIG -> {
-                float header = Math.max(22, 7 + lineOf(notice.titlePx) + 7.5f);
                 float row = notice.chips.isEmpty() ? KEY_H : 13;
                 float textW = W - 6 - 22 - 6 - 6;
-                List<String> title = List.of(Draw.ellipsize(notice.title, textW, notice.titlePx, Weight.SEMIBOLD));
-                yield new Layout(W, 6 + header + 5 + row + 6, title, fit(notice.lines, textW, 11.5f, Weight.REGULAR), List.of());
+                List<String> title = Draw.wrapLabel(notice.title, textW, notice.titlePx, Weight.SEMIBOLD, 2), lines = fit(notice.lines, textW, 11.5f, Weight.REGULAR);
+                yield new Layout(W, 6 + header(title, lines) + 5 + row + 6, title, lines, List.of());
             }
             case SUMMARY -> {
                 float textW = W - 12 - reserve();
                 String title = notice.summaryTitle == null ? "" : notice.summaryTitle.apply(count);
-                yield new Layout(W, 43, List.of(Draw.ellipsize(title, textW, 13, Weight.SEMIBOLD)),
-                    Draw.ellipsize(notice.summaryLine, textW, 11.5f, Weight.REGULAR), List.of());
+                List<String> head = Draw.wrapLabel(title, textW, 13, Weight.SEMIBOLD, 2), lines = fit(List.of(notice.summaryLine), textW, 11.5f, Weight.REGULAR);
+                yield new Layout(W, 27 + head.size() * TITLE_H + Math.max(1, lines.size()) * LINE_H, head, lines, List.of());
             }
             case ROW -> {
                 float textW = W - 4 - 10 - 4.5f - 6 - CROSS - 3;
                 List<String> rows = Draw.wrapLabel(notice.title, textW, 12, Weight.MEDIUM, 3);
-                yield new Layout(W, Math.max(18, 7 + rows.size() * 8), List.of(), "", rows);
+                yield new Layout(W, Math.max(18, 7 + rows.size() * 8), List.of(), List.of(), rows);
             }
             case BUTTONS -> {
-                timerTop = timerUp();
+                timerTop = timerUp(W);
                 float textW = W - 5 - 19 - 5.5f - 6 - (timerTop ? timerW() + 4 : 0);
-                yield new Layout(W, 45.5f, List.of(Draw.ellipsize(notice.title, textW, 13, Weight.SEMIBOLD)),
-                    fit(notice.lines, textW, 11.5f, Weight.REGULAR), List.of());
+                List<String> title = Draw.wrapLabel(notice.title, textW, 13, Weight.SEMIBOLD, 2), lines = fit(notice.lines, textW, 11.5f, Weight.REGULAR);
+                yield new Layout(W, 26.5f + Math.max(19, title.size() * TITLE_H + lines.size() * LINE_H), title, lines, List.of());
             }
         };
         return layout;
@@ -297,7 +315,7 @@ final class NoticeToast implements Toast {
      * Отсчёт не помещается справа от кнопок: встаёт в шапку справа от названия (1.15.1, приглашение RYSTeams: три
      * кнопки с плашками Y и N, «4:57» ложился на плашку N).
      */
-    private boolean timerUp() {
+    private boolean timerUp(float W) {
         if (notice.timer == null) return false;
         float pen = 5;
         for (Notice.Button b : notice.buttons) pen += buttonWidth(b) + 3;
@@ -314,13 +332,29 @@ final class NoticeToast implements Toast {
         return px <= 14 ? 9 : px <= 15 ? 9.5f : 10;
     }
 
-    /** Первая формулировка, которая помещается; если ни одна, последняя с многоточием. */
-    private static String fit(List<String> variants, float width, float px, Weight weight) {
-        if (variants.isEmpty()) return "";
-        for (String v : variants) {
-            if (Draw.labelWidth(v, px, weight) <= width) return v;
-        }
-        return Draw.ellipsize(variants.getLast(), width, px, weight);
+    /**
+     * Первая формулировка, которая помещается в строку; если ни одна, первая, которая помещается в две. Многоточие только у
+     * последней и только когда мало и двух строк.
+     */
+    private static List<String> fit(List<String> variants, float width, float px, Weight weight) {
+        if (variants.isEmpty() || variants.getLast().isEmpty() && variants.size() == 1) return List.of();
+        for (String v : variants) if (Draw.labelWidth(v, px, weight) <= width) return List.of(v);
+        for (String v : variants) if (Draw.wrapLabel(v, width, px, weight, LINES + 1).size() <= LINES) return Draw.wrapLabel(v, width, px, weight, LINES);
+        return Draw.wrapLabel(variants.getLast(), width, px, weight, LINES);
+    }
+
+    /** Высота шапки крупной карточки: метка, название, строка. */
+    private float header(List<String> title, List<String> lines) {
+        return Math.max(22, 7 + title.size() * lineOf(notice.titlePx) + Math.max(1, lines.size()) * LINE_H);
+    }
+
+    /** Строки текста столбиком от верха {@code top}. */
+    private static void lines(GuiGraphics g, List<String> lines, float x, float top, int color) {
+        for (int i = 0; i < lines.size(); i++) Draw.label(g, lines.get(i), x, top + i * LINE_H + LINE_H / 2f, 11.5f, Weight.REGULAR, color);
+    }
+
+    private static void title(GuiGraphics g, List<String> title, float x, float top, float px, float step, int color) {
+        for (int i = 0; i < title.size(); i++) Draw.label(g, title.get(i), x, top + i * step + step / 2f, px, Weight.SEMIBOLD, color);
     }
 
     private static float keyWidth(String label) {
@@ -471,20 +505,18 @@ final class NoticeToast implements Toast {
         float tx = sx + slot + 5.5f;
         if (notice.progress != null) {
             // разогрев: название, полоса, строка «урон отменит»
-            float top = (l.h - 8.5f - 6f - 7.5f) / 2f, barW = l.w - tx - 6 - reserve();
-            Draw.label(g, l.title.getFirst(), tx, top + 4.25f, 13, Weight.SEMIBOLD, primary(t));
+            float head = l.title.size() * TITLE_H, top = (l.h - head - 6f - Math.max(1, l.lines.size()) * LINE_H) / 2f, barW = l.w - tx - 6 - reserve();
+            title(g, l.title, tx, top, 13, TITLE_H, primary(t));
             float part = (float) Math.max(0, Math.min(1, notice.progress.getAsDouble()));
-            Draw.round(g, tx, top + 10.5f, barW, 2, 1, t.c("hud.border"));
-            if (part > 0) Draw.round(g, tx, top + 10.5f, Math.max(2, barW * part), 2, 1, primary(t));
-            Draw.label(g, l.line, tx, top + 14.5f + 3.75f, 11.5f, Weight.REGULAR, notice.lineBright ? secondary(t) : muted(t));
+            Draw.round(g, tx, top + head + 2, barW, 2, 1, t.c("hud.border"));
+            if (part > 0) Draw.round(g, tx, top + head + 2, Math.max(2, barW * part), 2, 1, primary(t));
+            lines(g, l.lines, tx, top + head + 6, notice.lineBright ? secondary(t) : muted(t));
             keyOrCross(g, t, l.w - 6, top + 4.25f, hover);
             return;
         }
-        float block = l.title.size() * 8.5f + 7.5f, top = (l.h - block) / 2f;
-        for (int i = 0; i < l.title.size(); i++) {
-            Draw.label(g, l.title.get(i), tx, top + 4.25f + i * 8.5f, 13, Weight.SEMIBOLD, primary(t));
-        }
-        Draw.label(g, l.line, tx, top + l.title.size() * 8.5f + 3.75f, 11.5f, Weight.REGULAR, notice.lineBright ? secondary(t) : muted(t));
+        float top = (l.h - l.title.size() * TITLE_H - textH(l)) / 2f;
+        title(g, l.title, tx, top, 13, TITLE_H, primary(t));
+        lines(g, l.lines, tx, top + l.title.size() * TITLE_H, notice.lineBright ? secondary(t) : muted(t));
         if (notice.check || notice.markHead != null) mark(g, t, sx, sy, slot, t.c("hud.ok"), age);
         keyOrCross(g, t, l.w - 6, top + 4.25f, hover);
     }
@@ -498,11 +530,11 @@ final class NoticeToast implements Toast {
         float slot = 22, sx = 6, sy = 6;
         slot(g, t, sx, sy, slot, rank);
         icon(g, sx + 3, sy + 3, 16);
-        float tx = sx + slot + 6, header = Math.max(22, 7 + lineOf(notice.titlePx) + 7.5f);
-        float block = 7 + lineOf(notice.titlePx) + 7.5f, top = sy + (header - block) / 2f;
+        float tx = sx + slot + 6, header = header(l.title, l.lines), step = lineOf(notice.titlePx);
+        float block = 7 + l.title.size() * step + textH(l), top = sy + (header - block) / 2f;
         Draw.label(g, notice.label.toUpperCase(java.util.Locale.ROOT), tx, top + 3.5f, 10.5f, Weight.SEMIBOLD, rank, 0.42f);
-        Draw.label(g, l.title.getFirst(), tx, top + 7 + lineOf(notice.titlePx) / 2f, notice.titlePx, Weight.SEMIBOLD, primary(t));
-        Draw.label(g, l.line, tx, top + 7 + lineOf(notice.titlePx) + 3.75f, 11.5f, Weight.REGULAR, notice.lineBright ? secondary(t) : muted(t));
+        title(g, l.title, tx, top + 7, notice.titlePx, step, primary(t));
+        lines(g, l.lines, tx, top + 7 + l.title.size() * step, notice.lineBright ? secondary(t) : muted(t));
         if (notice.check) mark(g, t, sx, sy, slot, rank, age);
         float ry = sy + header + 5, rowH = notice.chips.isEmpty() ? KEY_H : 13, cy = ry + rowH / 2f;
         if (notice.chips.isEmpty()) {
@@ -515,7 +547,7 @@ final class NoticeToast implements Toast {
 
     private void chips(GuiGraphics g, Theme t, float x, float y, long age) {
         float r = t.beveled() ? 0 : t.r("button.radius") > 15 ? 6.5f : t.r("slot.radius");
-        float pen = x, limit = W - 6 - reserve();
+        float pen = x, limit = layout().w - 6 - reserve();
         int shown = 0;
         for (Notice.Chip chip : notice.chips) {
             if (shown == 4) break;
@@ -572,9 +604,9 @@ final class NoticeToast implements Toast {
     }
 
     private void summary(GuiGraphics g, Theme t, Layout l, boolean hover) {
-        Draw.label(g, l.title.getFirst(), 6, 5 + 4.25f, 13, Weight.SEMIBOLD, primary(t));
-        Draw.label(g, l.line, 6, 5 + 8.5f + 3.75f, 11.5f, Weight.REGULAR, muted(t));
-        float pen = 6, y = 25;
+        title(g, l.title, 6, 5, 13, TITLE_H, primary(t));
+        lines(g, l.lines, 6, 5 + l.title.size() * TITLE_H, muted(t));
+        float pen = 6, y = l.h - 18;
         int shown = Math.min(5, icons.size());
         for (int i = icons.size() - shown; i < icons.size(); i++) {
             slot(g, t, pen, y, 12, 0);
@@ -608,10 +640,11 @@ final class NoticeToast implements Toast {
             slot(g, t, hx, hy, head, 0);
             icon(g, hx + 2.5f, hy + 2.5f, 14);
         }
-        float tx = hx + head + 5.5f, top = hy + (head - 16) / 2f;
-        Draw.label(g, l.title.getFirst(), tx, top + 4.25f, 13, Weight.SEMIBOLD, primary(t));
-        Draw.label(g, l.line, tx, top + 8.5f + 3.75f, 11.5f, Weight.REGULAR, muted(t));
-        float by = hy + head + 4.5f, bh = 12, pen = 5;
+        float block = l.title.size() * TITLE_H + textH(l), room = Math.max(head, block);
+        float tx = hx + head + 5.5f, top = hy + (room - block) / 2f;
+        title(g, l.title, tx, top, 13, TITLE_H, primary(t));
+        lines(g, l.lines, tx, top + l.title.size() * TITLE_H, muted(t));
+        float by = hy + room + 4.5f, bh = 12, pen = 5;
         float r = t.beveled() ? 0 : t.r("button.radius") > 15 ? 6 : 3.5f;
         for (Notice.Button b : notice.buttons) {
             String keyLabel = keyLabel(b);

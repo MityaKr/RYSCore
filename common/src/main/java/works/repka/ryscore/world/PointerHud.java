@@ -132,7 +132,8 @@ public final class PointerHud {
                     boolean left = corner == Anchors.Corner.TOP_LEFT || corner == Anchors.Corner.BOTTOM_LEFT;
                     boolean upper = corner == Anchors.Corner.TOP_LEFT || corner == Anchors.Corner.TOP_RIGHT;
                     // занятый угол выше полэкрана уже не обходим: метка ушла бы к середине
-                    float zh = Math.min(zone[1], h * 0.6f);
+                    int down = corner == Anchors.Corner.TOP_RIGHT ? Math.max(zone[1], works.repka.ryscore.ui.Notices.bottomRight()) : zone[1];
+                    float zh = Math.min(down, h * 0.6f);
                     PointerSpot.avoid(b, left ? 0 : w - zone[0], upper ? 0 : h - zh, zone[0], zh, upper, 3);
                 }
             }

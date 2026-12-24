@@ -13,7 +13,7 @@ import works.repka.ryscore.RYSCore;
 /**
  * Общие уведомления семьи (1.9.2). Каждое уведомление — настоящий тост игры ({@link Toast}): очередь и места даёт колонка
  * тостов игры, она рисует их поверх мира, открытых окон и чужих панелей и прячет на F1. С 1.17 место выбирает игрок
- * ({@link #place()}): справа (по умолчанию) колонка тостов встаёт под зону карты ядра ({@link Anchors}), по центру и слева
+ * ({@link #place()}): справа (по умолчанию) колонка тостов встаёт под карту и табло в этом углу ({@link Anchors#occupied}), по центру и слева
  * уведомления семьи идут своей стопкой (по центру под боссбарами). Уведомление выезжает сверху вниз и уходит вверх. Ядро добавляет к этому вид по теме, паузу при наведении, клик и крестик в открытом окне,
  * клавишу мода в мире ({@link #press}), сводку для серии и свои звуки вместо шороха тоста игры.
  *
@@ -183,6 +183,32 @@ public final class Notices {
         bossBottom = Math.max(bossBottom, bottom);
     }
 
+    private static long windowFrame = -1;
+    private static double windowRight;
+
+    /** Правый край открытого окна семьи в единицах интерфейса (1.31), говорит {@link Kit#close} в кадре окна. */
+    static void windowRight(double right) {
+        long frame = Minecraft.getInstance().getFrameTimeNs();
+        double at = UiScale.toGui(right);
+        windowRight = frame == windowFrame ? Math.max(windowRight, at) : at;
+        windowFrame = frame;
+    }
+
+    /** Сколько единиц GUI игры свободно справа от окна семьи этого кадра; окна нет или место не справа: без предела. */
+    static double freeRight() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null || place() != Place.RIGHT || windowFrame != mc.getFrameTimeNs()) return Double.MAX_VALUE;
+        return mc.getWindow().getGuiScaledWidth() - windowRight - NoticePlace.GAP;
+    }
+
+    /** Нижний край уведомлений справа в единицах интерфейса или 0: указатель на место стоит ниже и под ними не прячется (1.31). */
+    public static int bottomRight() {
+        if (place() != Place.RIGHT) return 0;
+        double bottom = 0;
+        for (NoticeToast t : ACTIVE) if (t.onScreen()) bottom = Math.max(bottom, t.bounds()[1] + t.bounds()[3]);
+        return (int) Math.ceil(UiScale.fromGui(bottom));
+    }
+
     private static int bossBottom() {
         return bossFrame == Minecraft.getInstance().getFrameTimeNs() ? bossBottom : 0;
     }
@@ -196,11 +222,13 @@ public final class Notices {
         Place place = place();
         boolean notice = toast instanceof NoticeToast;
         if (place == Place.RIGHT) {
-            float base = NoticePlace.base((float) UiScale.toGui(Anchors.topInset(Anchors.Corner.TOP_RIGHT)));
+            float base = NoticePlace.under((float) UiScale.toGui(Anchors.topInset(Anchors.Corner.TOP_RIGHT)),
+                (float) UiScale.toGui(Anchors.occupied(Anchors.Corner.TOP_RIGHT)[1]), Minecraft.getInstance().getWindow().getGuiScaledHeight());
             if (!notice) return new float[] {x, y + base};
             NoticeToast n = (NoticeToast) toast;
-            float top = base + index * NoticePlace.SLOT;
-            n.placed(index, top);
+            int[][] above = ACTIVE.stream().filter(t -> t != n && t.slot >= 0 && t.slot < index && t.onScreen())
+                .sorted(java.util.Comparator.comparingInt(t -> t.slot)).map(t -> new int[] {t.slot, t.height()}).toArray(int[][]::new);
+            float top = n.stackTo(index, base + NoticePlace.column(index, above));
             return new float[] {NoticePlace.x(place, screenW, toast.width()), NoticePlace.slide(top, toast.height(), NoticePlace.progress(screenW, toast.width(), x))};
         }
         if (!notice) return new float[] {x, y};

@@ -92,9 +92,10 @@ public final class Kit {
         Draw.roundBox(g, x, y, size, size, 4.5f, hot ? Draw.mix(t.c("button.bg"), t.c("text.primary"), 0.08f) : t.c("button.bg"), t.c("button.border"));
     }
 
-    /** Кнопка «закрыть» 18×18. */
+    /** Кнопка «закрыть» 18×18. По ней же ядро знает правый край окна: уведомления встают рядом с ним, а не на него (1.31). */
     public static void close(GuiGraphics g, Theme t, Hits hits, int x, int y, int mx, int my, Runnable action) {
         boolean hot = over(mx, my, x, y, 18, 18);
+        Notices.windowRight(x + 18 + 14);
         iconButton(g, t, x, y, 18, hot);
         Draw.cross(g, x + 5, y + 5, hot ? t.c("accent") : t.c("button.fg"));
         hits.add(x, y, 18, 18, b -> action.run());

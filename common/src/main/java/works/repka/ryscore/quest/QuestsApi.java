@@ -1,6 +1,8 @@
 package works.repka.ryscore.quest;
 
 import java.util.UUID;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -8,7 +10,7 @@ import works.repka.ryscore.Preview;
 
 /**
  * Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests. Только сервер, поток
- * сервера; с 1.30 ещё три вызова клиента: открыть книгу, открыть её на задании, узнать текущий шаг сюжета.
+ * сервера; с 1.30 ещё вызовы клиента: открыть книгу, открыть её на задании, узнать текущий шаг сюжета и что о нём сейчас на экране.
  * Реализует RYSQuests ({@link #provide}); без него книги нет: значения не хранятся, чтение отвечает 0, запись ничего не делает.
  *
  * <p>Два пути. Именованный счётчик ({@link #addCounter}) это число владельца прогресса под id вида {@code prolom:sections}:
@@ -80,6 +82,26 @@ public interface QuestsApi {
      * игрок снял шаг с экрана. {@code null}: у книги нет сюжетной цепочки, она пройдена или следующий шаг ещё закрыт.
      */
     default @Nullable ResourceLocation storyStep() {
+        return null;
+    }
+
+    /**
+     * Дело сюжета, как его видит игрок (1.31).
+     *
+     * @param quest задание
+     * @param title его название
+     * @param onScreen карточка задания сейчас на экране игры. Открытое окно не считается: под ним карточка та же. {@code false}:
+     *     игрок снял её, спрятал карточки или им не хватило места
+     * @param place куда ведёт указатель задания, или {@code null}: места у него нет или игрок уже дошёл
+     */
+    record StoryCard(ResourceLocation quest, Component title, boolean onScreen, @Nullable GlobalPos place) {}
+
+    /**
+     * Шаг сюжета вместе с его карточкой: свой экран мода не повторяет словами то, что уже говорит карточка книги, и не зовёт в
+     * другую сторону. {@code null}, когда {@link #storyStep()} отвечает {@code null}; книга старее 1.31 тоже отвечает
+     * {@code null}, тогда мод показывает своё как раньше. Можно звать каждый кадр.
+     */
+    default @Nullable StoryCard storyCard() {
         return null;
     }
 

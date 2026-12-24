@@ -47,4 +47,28 @@ class NoticePlaceTest {
         assertEquals(50f, NoticePlace.approach(100, 50, 1000), "за долгий кадр приезжает");
         assertEquals(50f, NoticePlace.approach(50.1f, 50, 1), "дрожь у цели снимается");
     }
+
+    @Test
+    void columnStandsUnderMapAndBoard() {
+        assertEquals(0f, NoticePlace.under(0, 0, 400), "угол пуст: от края");
+        assertEquals(132f, NoticePlace.under(0, 130, 400), "одно табло, карты нет");
+        assertEquals(192f, NoticePlace.under(130, 190, 400), "под картой и табло");
+        assertEquals(400f - 64, NoticePlace.under(130, 390, 400), "низкое окно: табло уступает место двум карточкам");
+        assertEquals(352f, NoticePlace.under(350, 390, 400), "карта не уступает");
+    }
+
+    @Test
+    void columnKeepsSlotsAndNeverOverlaps() {
+        assertEquals(0f, NoticePlace.column(0));
+        assertEquals(32f, NoticePlace.column(1, new int[] {0, 29}), "обычная карточка: место колонки");
+        assertEquals(41f, NoticePlace.column(1, new int[] {0, 39}), "высокая карточка выше отодвигает следующую");
+        assertEquals(64f, NoticePlace.column(2, new int[] {0, 45}), "высокая заняла два места");
+    }
+
+    @Test
+    void besideOpenWindow() {
+        assertEquals(160f, NoticePlace.beside(200, 160, 100), "места хватает");
+        assertEquals(142f, NoticePlace.beside(142, 160, 100), "сужается и окна не касается");
+        assertEquals(160f, NoticePlace.beside(40, 160, 100), "окно во весь экран: как раньше");
+    }
 }

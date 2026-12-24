@@ -47,6 +47,33 @@ final class NoticePlace {
         return zone > 0 ? zone + GAP : 0;
     }
 
+    /**
+     * Верх колонки справа (1.31): под картой и табло. {@code occupied} весь занятый угол, {@code map} одна карта, в единицах
+     * GUI игры. Если под табло не остаётся места на две карточки, табло уступает, карта нет.
+     */
+    static float under(float map, float occupied, float screenH) {
+        return Math.max(base(map), Math.min(base(occupied), screenH - 2 * SLOT));
+    }
+
+    /**
+     * Верх места {@code index} в колонке тостов игры: своё место колонки, но не ближе зазора к нижнему краю карточек выше.
+     *
+     * @param above пары {место, высота} карточек выше, по порядку мест
+     */
+    static float column(int index, int[]... above) {
+        float y = 0;
+        for (int[] a : above) y = Math.max(y, a[0] * SLOT) + a[1] + GAP;
+        return Math.max(index * SLOT, y);
+    }
+
+    /**
+     * Ширина карточки рядом с открытым окном: целая, если встаёт справа от него; сужена до {@code min}, если почти встаёт;
+     * иначе снова целая, окно занимает весь экран и края у него нет.
+     */
+    static float beside(float free, float full, float min) {
+        return free >= full || free < min ? full : free;
+    }
+
     /** Плавный подъезд места к цели, когда уведомление выше ушло: за 120 мс почти до конца. */
     static float approach(float current, float target, long dtMillis) {
         if (Float.isNaN(current)) return target;
