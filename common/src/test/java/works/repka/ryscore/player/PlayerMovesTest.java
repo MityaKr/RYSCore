@@ -270,7 +270,10 @@ class PlayerMovesTest {
         PlayerMoves.Result r = PlayerMoves.apply(PlayerMoves.plan(ctx(false)));
         assertEquals("old", Files.readString(r.backup().resolve("data/rysteams.dat")));
         assertFalse(Files.exists(r.backup().resolve("data/raids.dat")));
-        assertTrue(Files.readString(world.resolve("rys/player-move.txt")).contains(A.toString()));
+        String report = Files.readString(world.resolve("rys/player-move.txt"));
+        assertTrue(report.contains(A.toString()));
+        assertTrue(report.contains("Undo: /rys player move " + B + " " + A), report);
+        assertTrue(report.contains("delete the files " + B + ".* in"), report);
         assertNotEquals(r.backup(), PlayerMoves.apply(PlayerMoves.plan(ctx(false))).backup());
     }
 

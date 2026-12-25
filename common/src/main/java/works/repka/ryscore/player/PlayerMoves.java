@@ -657,6 +657,7 @@ public final class PlayerMoves {
             text.append(line.getString()).append('\n');
             RYSCore.LOG.info("{} {}", TAG, line.getString());
         }
+        if (r.error().isEmpty()) for (Component line : PlayerMoveText.undo(r)) text.append(line.getString()).append('\n');
         text.append('\n');
         try {
             report(r.plan().context(), byName, text.toString());

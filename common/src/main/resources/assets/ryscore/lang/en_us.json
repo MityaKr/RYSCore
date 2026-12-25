@@ -139,6 +139,8 @@
   "ryscore.player.ban.first": "the ban did not move, so this was not touched",
   "ryscore.player.report.started": "started, backup: %s",
   "ryscore.player.report.finished": "finished",
+  "ryscore.player.report.undo": "Undo: %s",
+  "ryscore.player.report.undo_backup": "Undo from the backup: stop the server, delete the files %s in %s, copy the backup into the world folder, and what is in its folder %s next to server.properties. Land, teams and quests of all players go back to the moment of the move",
   "ryscore.player.host": "%s owns this single-player world. No move is needed here: after a name change the game keeps the owner's items and progress by itself. If the world now runs on a server, use the command there",
   "ryscore.player.same": "This is one and the same player",
   "ryscore.player.never": "%s has never joined this world: check the name or UUID",

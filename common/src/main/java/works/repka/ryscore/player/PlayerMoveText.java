@@ -94,6 +94,17 @@ final class PlayerMoveText {
         return out;
     }
 
+    /**
+     * Только для отчёта (1.34.3): как вернуть. Обратный перенос первым, он не трогает остальных игроков; при возврате из копии
+     * забытые файлы нового оставили бы вещи у обоих.
+     */
+    static List<Component> undo(Result r) {
+        PlayerMoves.Context c = r.plan().context();
+        return List.of(tr("report.undo", "Undo: %s", "/rys player move " + c.to() + " " + c.from()),
+            tr("report.undo_backup", "Undo from the backup: stop the server, delete the files %s in %s, copy the backup into the world folder, and what is in its folder %s next to server.properties. Land, teams and quests of all players go back to the moment of the move",
+                c.to() + ".*", "playerdata, stats, advancements", "server"));
+    }
+
     static Component who(String name, java.util.UUID id) {
         return Component.literal(name).withStyle(s -> s
             .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(id.toString())))
