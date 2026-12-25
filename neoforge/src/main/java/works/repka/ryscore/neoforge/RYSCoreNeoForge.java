@@ -94,6 +94,8 @@ public final class RYSCoreNeoForge {
 
     /** Данные всех измерений на диск; пишет их поток NeoForge, поэтому ждём его. */
     private static void saveData(MinecraftServer server) {
+        // без сервера сохранять нечего
+        if (server == null) return;
         for (ServerLevel level : server.getAllLevels()) level.getDataStorage().save();
         IOUtilities.waitUntilIOWorkerComplete();
     }
@@ -148,7 +150,7 @@ public final class RYSCoreNeoForge {
 
     /** {@code /rys migrate status | run <шаг> | undo <шаг>} и {@code /rys player …}: уровень 4, отчёт в чат и лог. */
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("rys").then(PlayerMoveCommand.tree())
+        dispatcher.register(Commands.literal("rys").then(PlayerMoveCommand.tree(s -> s.source instanceof ServerPlayer p ? p : null))
             .then(Commands.literal("migrate").requires(s -> s.hasPermission(4))
                 .then(Commands.literal("status").executes(c -> {
                     MinecraftServer server = c.getSource().getServer();

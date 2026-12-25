@@ -21,6 +21,7 @@ dependencies {
     testCompileOnly 'org.jetbrains:annotations:26.0.1'
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation project(':testkit')
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-25. Руками не править: после структурных правок пересобрать.
 
-Java: 148 файлов, 26555 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 149 файлов, 26834 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,12 @@ Java: 148 файлов, 26555 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 948 файлов
+- `common/` — 881 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
-- `neoforge/` — 651 файлов
-- `repo/` — 875 файлов
+- `neoforge/` — 557 файлов
+- `repo/` — 925 файлов
+- `testkit/` — 15 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -78,9 +79,9 @@ Java: 148 файлов, 26555 строк. Модули gradle: `common`. Пер�
 
 **player** (5)
 - `GameFiles` 192 — Файлы самой игры при переносе игрока (1.34): вещи и место, статистика, достижения.
-- `PlayerMoveCommand` 194 — /rys player move [replace] показывает, /rys player confirm переносит (1.34).
+- `PlayerMoveCommand` 209 — /rys player move [replace] показывает, /rys player confirm переносит (1.34).
 - `PlayerMoveText` 103 — Слова команды переноса (1.34): ключи ryscore.player.* с английским запасом, как у /rys migrate.
-- `PlayerMoves` 532 — Перенос игрока на новый UUID (1.34): /rys player move .
+- `PlayerMoves` 675 — Перенос игрока на новый UUID (1.34): /rys player move .
 - `PlayerNames` 127 — Кого назвал оператор (1.34): ник или UUID, только из файлов на диске.
 
 **quest** (1)
@@ -198,8 +199,8 @@ Java: 148 файлов, 26555 строк. Модули gradle: `common`. Пер�
 - `RolesClientTest` 44 — Кольца колеса по роли с сервера (вопрос автора 23.11: «если у игрока нет ОП, кнопки не показываются?»).
 
 **player** (2)
-- `PlayerMovesDocExampleTest` 101 — Пример из docs/for-mods.md компилируется и работает: текст в документации тот же, что здесь между метками.
-- `PlayerMovesTest` 356 — План, конфликты, копия, повтор и файлы игры при переносе игрока.
+- `PlayerMovesDocExampleTest` 111 — Пример из docs/for-mods.md компилируется и работает: текст в документации тот же, что здесь между метками.
+- `PlayerMovesTest` 416 — План, конфликты, копия, повтор и файлы игры при переносе игрока.
 
 **rate** (1)
 - `RateSourceTest` 117
@@ -232,7 +233,7 @@ Java: 148 файлов, 26555 строк. Модули gradle: `common`. Пер�
 ## `neoforge/src/main/java` — пакет `works.repka.ryscore.neoforge`
 
 **(корень)** (2)
-- `RYSCoreNeoForge` 176 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
+- `RYSCoreNeoForge` 178 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
 - `RYSCoreNeoForgeClient` 269 — Клиентская часть кора: темы перечитываются вместе с ресурсами, модам семьи делать ничего не нужно.
 
 **mixin** (6)
@@ -242,3 +243,8 @@ Java: 148 файлов, 26555 строк. Модули gradle: `common`. Пер�
 - `GlStateManagerScissorMixin` 28 · миксин — Запоминает состояние обрезки, чтобы кор не спрашивал его у драйвера в каждом кадре.
 - `GuiGraphicsBatchMixin` 63 · миксин — Пачка кора рисуется раньше любой отрисовки игры через GuiGraphics: так фигуры и текст кора ложатся в том же порядке, в каком их вызвали.
 - `ToastInstanceMixin` 41 · миксин — Уведомления семьи стоят в колонке тостов игры, но шороха появления и ухода тоста у них нет: свой короткий звук играет ядро (Notices), а строки RYSIndex и RYSTeams идут молча.
+
+## `testkit/src/main/java` — пакет `works.repka.ryscore.testkit`
+
+**(корень)** (1)
+- `PlayerMovesKit` 49 — Перенос игрока в JUnit мода без сервера и команды.

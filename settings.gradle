@@ -6,4 +6,4 @@ pluginManagement {
 }
 
 rootProject.name = 'ryscore'
-include 'common', 'neoforge'
+include 'common', 'neoforge', 'testkit'

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -22,6 +23,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
 import works.repka.ryscore.player.PlayerNames.Who;
@@ -71,6 +73,18 @@ public final class PlayerMoveCommand {
     /** Мир закрыт: план чужого мира подтверждать нечем. */
     public static void serverStopped() {
         PENDING.clear();
+    }
+
+    /**
+     * Кто набрал команду. {@code getPlayer()} после {@code /execute as} отдаёт того, за кого её выполнили, а сам отправитель в
+     * чистой игре закрыт: точнее отвечает точка входа.
+     */
+    private static Function<CommandSourceStack, ServerPlayer> typed = CommandSourceStack::getPlayer;
+
+    /** @param whoTyped игрок, набравший команду, или {@code null} у консоли */
+    public static LiteralArgumentBuilder<CommandSourceStack> tree(Function<CommandSourceStack, ServerPlayer> whoTyped) {
+        typed = whoTyped;
+        return tree();
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> tree() {
@@ -147,7 +161,8 @@ public final class PlayerMoveCommand {
             present(source, now, true);
             return 0;
         }
-        PlayerMoves.Result r = PlayerMoves.apply(now);
+        ServerPlayer by = typed.apply(source);
+        PlayerMoves.Result r = PlayerMoves.apply(now, by == null ? null : by.getUUID(), by == null ? "Server" : by.getGameProfile().getName());
         for (Component line : PlayerMoveText.result(r)) {
             if (r.error().isEmpty()) source.sendSuccess(() -> line, false);
             else source.sendFailure(line);
@@ -167,7 +182,7 @@ public final class PlayerMoveCommand {
     }
 
     /** Никого или двое: во втором случае каждый UUID нажимается и подставляется в команду. */
-    private static int unclear(CommandSourceStack source, String arg, List<Who> found, java.util.function.Function<String, String> command) {
+    private static int unclear(CommandSourceStack source, String arg, List<Who> found, Function<String, String> command) {
         if (found.isEmpty()) return fail(source, PlayerMoveText.tr("unknown", "Player %s is unknown here. Type the UUID or let them join once", arg));
         source.sendFailure(PlayerMoveText.tr("two", "The name %s belongs to several players, choose the UUID:", arg));
         for (Who w : found) {

@@ -116,8 +116,15 @@ public final class PlayerMoves {
         private final UUID from, to;
         private final String fromName, toName;
         private final boolean replace;
+        private final @Nullable UUID operator;
+        private final String operatorName;
 
         Context(@Nullable MinecraftServer server, Path worldDir, @Nullable Path backupDir, UUID from, String fromName, UUID to, String toName, boolean replace) {
+            this(server, worldDir, backupDir, from, fromName, to, toName, replace, null, "");
+        }
+
+        private Context(@Nullable MinecraftServer server, Path worldDir, @Nullable Path backupDir, UUID from, String fromName, UUID to, String toName, boolean replace,
+                        @Nullable UUID operator, String operatorName) {
             this.server = server;
             this.worldDir = worldDir;
             this.backupDir = backupDir;
@@ -126,6 +133,8 @@ public final class PlayerMoves {
             this.fromName = fromName;
             this.toName = toName;
             this.replace = replace;
+            this.operator = operator;
+            this.operatorName = operatorName;
         }
 
         /** Сервер; {@code null} только в проверках без игры. */
@@ -164,8 +173,22 @@ public final class PlayerMoves {
             return replace;
         }
 
+        /** Кто подтвердил перенос (1.34.1). {@code null} у консоли и при показе. */
+        public @Nullable UUID operator() {
+            return operator;
+        }
+
+        /** Имя подтвердившего (1.34.1), у консоли {@code Server}. При показе пустое. */
+        public String operatorName() {
+            return operatorName;
+        }
+
         Context backup(Path dir) {
-            return new Context(server, worldDir, dir, from, fromName, to, toName, replace);
+            return new Context(server, worldDir, dir, from, fromName, to, toName, replace, operator, operatorName);
+        }
+
+        Context confirmed(@Nullable UUID by, String name) {
+            return new Context(server, worldDir, backupDir, from, fromName, to, toName, replace, by, name);
         }
     }
 
@@ -255,7 +278,103 @@ public final class PlayerMoves {
         }
     }
 
+    /** Кому интересно, что перенос закончен (1.34.1): журнал, уведомления. */
+    public interface Listener {
+        /**
+         * Зовётся один раз на подтверждённый перенос, после всех модов, в потоке сервера, даже если что-то не вышло. Копия не
+         * получилась, ничего не тронуто: не зовётся. Исключение отсюда перенос не портит, оно уходит в лог.
+         */
+        void onMoved(Done done);
+    }
+
+    /** Чем закончился перенос. Каждая часть с данными у старого стоит ровно в одном списке; где у старого пусто, части нет. */
+    public static final class Done {
+        private final Context context;
+        private final List<Part> moved = new ArrayList<>(), partial = new ArrayList<>(), skipped = new ArrayList<>(), failed = new ArrayList<>();
+
+        private Done(Context context, List<Outcome> outcomes) {
+            this.context = context;
+            for (Outcome o : outcomes) {
+                List<Part> to = switch (o.status()) {
+                    case MOVED -> moved;
+                    case PARTIAL -> partial;
+                    case SKIPPED -> skipped;
+                    case FAILED -> failed;
+                    case NOTHING -> null;
+                };
+                if (to != null) to.add(new Part(o));
+            }
+        }
+
+        /** От кого, кому, кто подтвердил, где копия. */
+        public Context context() {
+            return context;
+        }
+
+        /** Переехало целиком; {@link Part#lines()}: что. */
+        public List<Part> moved() {
+            return Collections.unmodifiableList(moved);
+        }
+
+        /** Переехало не всё; строки: что осталось. */
+        public List<Part> partial() {
+            return Collections.unmodifiableList(partial);
+        }
+
+        /** Не тронуто: у нового своё или мод отказался; строки: почему. */
+        public List<Part> skipped() {
+            return Collections.unmodifiableList(skipped);
+        }
+
+        /** Сбой; строка с ошибкой. */
+        public List<Part> failed() {
+            return Collections.unmodifiableList(failed);
+        }
+    }
+
+    /** Часть итога: чья и что с ней. */
+    public static final class Part {
+        private final String modId, id;
+        private final Component name;
+        private final List<Component> lines;
+
+        private Part(Outcome o) {
+            Provider p = o.entry().provider();
+            modId = p.modId();
+            id = p.id();
+            name = o.entry().name();
+            lines = o.error().isEmpty() ? o.lines() : List.of(Component.literal(o.error()));
+        }
+
+        /** Id мода; у файлов самой игры {@code minecraft}. */
+        public String modId() {
+            return modId;
+        }
+
+        public String id() {
+            return id;
+        }
+
+        public Component name() {
+            return name;
+        }
+
+        public List<Component> lines() {
+            return lines;
+        }
+    }
+
     // ---- реестр ----
+
+    private static final List<Listener> LISTENERS = new ArrayList<>();
+
+    /** Слушать конец переноса (1.34.1). Звать в конструкторе мода; тот же слушатель второй раз не добавляется. */
+    public static void listen(Listener listener) {
+        Objects.requireNonNull(listener, "listener");
+        synchronized (LISTENERS) {
+            if (!LISTENERS.contains(listener)) LISTENERS.add(listener);
+        }
+    }
 
     /** Регистрирует перенос. Звать в конструкторе мода; тот же {@link Provider#id()} заменяет прежний. */
     public static void register(Provider provider) {
@@ -306,6 +425,9 @@ public final class PlayerMoves {
         synchronized (PROVIDERS) {
             PROVIDERS.clear();
             NOTHING.clear();
+        }
+        synchronized (LISTENERS) {
+            LISTENERS.clear();
         }
         family = Map::of;
         saver = s -> {};
@@ -410,7 +532,12 @@ public final class PlayerMoves {
     }
 
     static Result apply(Plan plan) {
-        Context c = plan.context();
+        return apply(plan, null, "");
+    }
+
+    /** @param by кто подтвердил, {@code null} у консоли */
+    static Result apply(Plan plan, @Nullable UUID by, String byName) {
+        Context c = plan.context().confirmed(by, byName);
         Path dir;
         try {
             saver.accept(c.server());
@@ -437,14 +564,30 @@ public final class PlayerMoves {
         for (Entry e : plan.entries()) out.add(broken.containsKey(e) ? new Outcome(e, Status.FAILED, List.of(), broken.get(e)) : move(e, live));
         Roles.invalidate(c.from());
         Roles.invalidate(c.to());
+        // до записи мира: что слушатель поменял у себя, ляжет на диск вместе с перенесённым
+        tell(new Done(live, out));
         try {
             saver.accept(c.server());
         } catch (Throwable t) {
             RYSCore.LOG.error("{} moved, but the world was not saved right away", TAG, t);
         }
         Result r = new Result(plan, List.copyOf(out), dir, "");
-        write(r);
+        write(r, byName);
         return r;
+    }
+
+    private static void tell(Done done) {
+        List<Listener> all;
+        synchronized (LISTENERS) {
+            all = List.copyOf(LISTENERS);
+        }
+        for (Listener l : all) {
+            try {
+                l.onMoved(done);
+            } catch (Throwable t) {
+                RYSCore.LOG.error("{} listener {} failed, the move itself is done", TAG, l.getClass().getName(), t);
+            }
+        }
     }
 
     private static Outcome move(Entry e, Context c) {
@@ -499,9 +642,9 @@ public final class PlayerMoves {
     }
 
     /** Лог и {@code <мир>/rys/player-move.txt}: кому, что и где копия, чтобы разобраться и через месяц. */
-    private static void write(Result r) {
+    private static void write(Result r, String byName) {
         StringBuilder text = new StringBuilder("=== ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append(' ')
-            .append(r.plan().context().from()).append(" -> ").append(r.plan().context().to()).append(r.plan().context().replace() ? ", replace" : "").append(" ===\n");
+            .append(r.plan().context().from()).append(" -> ").append(r.plan().context().to()).append(r.plan().context().replace() ? ", replace" : "").append(byName.isEmpty() ? "" : ", by " + byName).append(" ===\n");
         for (Component line : PlayerMoveText.result(r)) {
             text.append(line.getString()).append('\n');
             RYSCore.LOG.info("{} {}", TAG, line.getString());

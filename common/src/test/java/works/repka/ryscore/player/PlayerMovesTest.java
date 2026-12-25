@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import works.repka.ryscore.DocExample;
+import works.repka.ryscore.testkit.PlayerMovesKit;
 
 /** План, конфликты, копия, повтор и файлы игры при переносе игрока. Без игры. */
 class PlayerMovesTest {
@@ -180,10 +181,59 @@ class PlayerMovesTest {
     }
 
     @Test
+    void listenersHearOnceAndCannotBreakTheMove() {
+        Mod teams = new Mod("teams", 10), claims = new Mod("claims", 20), map = new Mod("map", 30);
+        new Mod("empty", 40);
+        for (Mod m : List.of(teams, claims, map)) m.data.put(A, m.id);
+        claims.fail = true;
+        map.data.put(B, "own");
+        List<PlayerMoves.Done> heard = new ArrayList<>();
+        PlayerMoves.Listener l = heard::add;
+        PlayerMoves.listen(d -> { throw new IllegalStateException("listener"); });
+        PlayerMoves.listen(l);
+        PlayerMoves.listen(l);
+        UUID op = new UUID(1, 1);
+        PlayerMoves.Plan plan = PlayerMoves.plan(ctx(false));
+        assertNull(plan.context().operator());
+        assertEquals("", plan.context().operatorName());
+        PlayerMoves.Result r = PlayerMoves.apply(plan, op, "Dev");
+        assertEquals("teams", teams.data.get(B));
+        assertTrue(Files.exists(world.resolve("rys/player-move.txt")), "the move went on after the broken listener");
+        assertEquals(1, heard.size());
+        PlayerMoves.Done d = heard.getFirst();
+        assertEquals(A, d.context().from());
+        assertEquals(B, d.context().to());
+        assertEquals(op, d.context().operator());
+        assertEquals("Dev", d.context().operatorName());
+        assertEquals(r.backup(), d.context().backupDir());
+        assertEquals(List.of("teams"), d.moved().stream().map(PlayerMoves.Part::modId).toList());
+        assertEquals(List.of("map"), d.skipped().stream().map(PlayerMoves.Part::id).toList());
+        assertEquals(List.of("claims"), d.failed().stream().map(PlayerMoves.Part::id).toList());
+        assertEquals("broken claims", d.failed().getFirst().lines().getFirst().getString());
+        assertTrue(d.partial().isEmpty());
+    }
+
+    @Test
+    void providerSeesWhoConfirmed() {
+        List<String> seen = new ArrayList<>();
+        PlayerMoves.register(new PlayerMoves.Provider() {
+            @Override public String modId() { return "m"; }
+            @Override public PlayerMoves.Findings preview(PlayerMoves.Context c) { return PlayerMoves.Findings.found(Component.literal("x")); }
+            @Override public PlayerMoves.Report move(PlayerMoves.Context c) {
+                seen.add(c.operator() + " " + c.operatorName());
+                return null;
+            }
+        });
+        PlayerMovesKit.run(PlayerMovesKit.context(world, A, "Old", B, "New", false), null, "Server");
+        assertEquals(List.of("null Server"), seen);
+    }
+
+    @Test
     void failedSaveMovesNothing() {
         Mod teams = new Mod("teams", 10);
         teams.data.put(A, "VENIK");
         PlayerMoves.loader(Map::of, s -> { throw new IllegalStateException("disk"); });
+        PlayerMoves.listen(d -> fail("nothing was moved"));
         PlayerMoves.Result r = PlayerMoves.apply(PlayerMoves.plan(ctx(false)));
         assertEquals("disk", r.error());
         assertFalse(r.clean());
