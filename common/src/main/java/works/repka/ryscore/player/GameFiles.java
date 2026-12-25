@@ -29,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * UUID получил бы те же вещи второй раз.
  */
 final class GameFiles implements PlayerMoves.Provider {
-    static final List<PlayerMoves.Provider> ALL = List.of(new GameFiles("playerdata", "Items and position"),
+    static final List<PlayerMoves.Provider> ALL = List.of(new GameBans(GameBans::ofServer), new GameFiles("playerdata", "Items and position"),
         new GameFiles("stats", "Statistics"), new GameFiles("advancements", "Advancements"));
     private static final String TEMP = ".rys-move-";
 

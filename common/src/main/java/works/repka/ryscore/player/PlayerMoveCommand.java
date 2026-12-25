@@ -1,5 +1,6 @@
 package works.repka.ryscore.player;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -170,11 +171,29 @@ public final class PlayerMoveCommand {
         return r.clean() ? Command.SINGLE_SUCCESS : 0;
     }
 
+    /**
+     * Хозяин ли это одиночного мира. После смены ника игра держит его под прежним UUID из {@code level.dat}, а в профиле уже
+     * новый, поэтому подходят оба.
+     *
+     * @param owner профиль хозяина, {@code null} на выделенном сервере
+     * @param here  профиль того, кто сейчас в мире под этим UUID
+     */
+    static boolean hosts(@Nullable GameProfile owner, UUID id, @Nullable GameProfile here) {
+        return owner != null && (id.equals(owner.getId()) || here != null && here.getName().equalsIgnoreCase(owner.getName()));
+    }
+
     private static List<Who> without(List<Who> list, Who other) {
         return list.size() < 2 ? list : list.stream().filter(w -> !w.id().equals(other.id())).toList();
     }
 
+    /** Почему сейчас нельзя: хозяин одиночного мира всегда в нём, остальных можно попросить выйти. */
     private static @Nullable Component online(MinecraftServer server, UUID a, String aName, UUID b, String bName) {
+        for (Who w : List.of(new Who(a, aName, true), new Who(b, bName, true))) {
+            ServerPlayer p = server.getPlayerList().getPlayer(w.id());
+            if (hosts(server.getSingleplayerProfile(), w.id(), p == null ? null : p.getGameProfile())) return PlayerMoveText.tr("host",
+                "%s owns this single-player world. No move is needed here: after a name change the game keeps the owner's items and progress by itself. If the world now runs on a server, use the command there",
+                PlayerMoveText.who(w.name(), w.id()));
+        }
         List<Component> on = new ArrayList<>();
         if (server.getPlayerList().getPlayer(a) != null) on.add(PlayerMoveText.who(aName, a));
         if (server.getPlayerList().getPlayer(b) != null) on.add(PlayerMoveText.who(bName, b));

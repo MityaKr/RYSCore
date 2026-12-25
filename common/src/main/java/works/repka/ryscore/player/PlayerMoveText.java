@@ -87,7 +87,7 @@ final class PlayerMoveText {
             }
         }
         silent(r.plan(), out);
-        out.add(tr("done.backup", "Backup: %s", c.worldDir().relativize(r.backup()).toString().replace('\\', '/')).withStyle(ChatFormatting.GRAY));
+        out.add(tr("done.backup", "Backup: %s", PlayerMoves.relative(c, r.backup())).withStyle(ChatFormatting.GRAY));
         if (r.outcomes().stream().anyMatch(o -> o.status() == Status.FAILED || o.status() == Status.PARTIAL)) {
             out.add(tr("done.again", "You can run the command again: what has moved will not move twice"));
         }

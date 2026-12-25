@@ -543,6 +543,8 @@ public final class PlayerMoves {
             saver.accept(c.server());
             dir = backupDir(c.worldDir());
             copyOwn(c.worldDir(), dir);
+            // до первой перемены: упади сервер посреди переноса, строка скажет, что начато и где копия
+            report(c, byName, PlayerMoveText.tr("report.started", "started, backup: %s", relative(c, dir)).getString() + " ===\n");
         } catch (Throwable t) {
             RYSCore.LOG.error("{} backup failed, nothing moved", TAG, t);
             return new Result(plan, List.of(), null, reason(t));
@@ -561,7 +563,14 @@ public final class PlayerMoves {
             }
         }
         List<Outcome> out = new ArrayList<>();
-        for (Entry e : plan.entries()) out.add(broken.containsKey(e) ? new Outcome(e, Status.FAILED, List.of(), broken.get(e)) : move(e, live));
+        boolean banLost = false;
+        for (Entry e : plan.entries()) {
+            Outcome o = broken.containsKey(e) ? new Outcome(e, Status.FAILED, List.of(), broken.get(e))
+                : banLost && e.goes(c.replace()) ? new Outcome(e, Status.FAILED, List.of(), PlayerMoveText.tr("ban.first", "the ban did not move, so this was not touched").getString())
+                : move(e, live);
+            out.add(o);
+            banLost |= o.status() == Status.FAILED && e.provider() instanceof GameBans;
+        }
         Roles.invalidate(c.from());
         Roles.invalidate(c.to());
         // до записи мира: что слушатель поменял у себя, ляжет на диск вместе с перенесённым
@@ -641,22 +650,32 @@ public final class PlayerMoves {
         }
     }
 
-    /** Лог и {@code <мир>/rys/player-move.txt}: кому, что и где копия, чтобы разобраться и через месяц. */
+    /** Лог и {@code <мир>/rys/player-move.txt}, вторая запись после «начат»: кому, что и где копия, чтобы разобраться и через месяц. */
     private static void write(Result r, String byName) {
-        StringBuilder text = new StringBuilder("=== ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).append(' ')
-            .append(r.plan().context().from()).append(" -> ").append(r.plan().context().to()).append(r.plan().context().replace() ? ", replace" : "").append(byName.isEmpty() ? "" : ", by " + byName).append(" ===\n");
+        StringBuilder text = new StringBuilder(PlayerMoveText.tr("report.finished", "finished").getString()).append(" ===\n");
         for (Component line : PlayerMoveText.result(r)) {
             text.append(line.getString()).append('\n');
             RYSCore.LOG.info("{} {}", TAG, line.getString());
         }
         text.append('\n');
         try {
-            Path file = r.plan().context().worldDir().resolve("rys").resolve(REPORT_FILE);
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            report(r.plan().context(), byName, text.toString());
         } catch (IOException e) {
             RYSCore.LOG.warn("{} report not written", TAG, e);
         }
+    }
+
+    /** Запись в конец отчёта: когда, кого, кому, кто подтвердил, дальше {@code text}. */
+    private static void report(Context c, String byName, String text) throws IOException {
+        Path file = c.worldDir().resolve("rys").resolve(REPORT_FILE);
+        Files.createDirectories(file.getParent());
+        String head = "=== " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + " " + c.from() + " -> " + c.to()
+            + (c.replace() ? ", replace" : "") + (byName.isEmpty() ? "" : ", by " + byName) + ", ";
+        Files.writeString(file, head + text, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    static String relative(Context c, Path backup) {
+        return c.worldDir().relativize(backup).toString().replace('\\', '/');
     }
 
     /** Ники из данных мира от всех модов. */

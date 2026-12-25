@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-25. Руками не править: после структурных правок пересобрать.
 
-Java: 149 файлов, 26834 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 151 файлов, 27127 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,7 +11,7 @@ Java: 149 файлов, 26834 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 881 файлов
+- `common/` — 883 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
 - `neoforge/` — 557 файлов
@@ -77,11 +77,12 @@ Java: 149 файлов, 26834 строк. Модули gradle: `common`. Пер�
 - `Perms` 172 — Узлы прав сервера для модов семьи (1.14, план Essentials 5.1).
 - `Roles` 177 — Роли сервера для модов семьи (1.14, план Essentials 5.1): оператор, модератор, игрок.
 
-**player** (5)
+**player** (6)
+- `GameBans` 99 — Бан из списка игры при переносе (1.34.2): новому UUID та же запись (срок, день, причина, кто дал), у старого она остаётся.
 - `GameFiles` 192 — Файлы самой игры при переносе игрока (1.34): вещи и место, статистика, достижения.
-- `PlayerMoveCommand` 209 — /rys player move [replace] показывает, /rys player confirm переносит (1.34).
+- `PlayerMoveCommand` 228 — /rys player move [replace] показывает, /rys player confirm переносит (1.34).
 - `PlayerMoveText` 103 — Слова команды переноса (1.34): ключи ryscore.player.* с английским запасом, как у /rys migrate.
-- `PlayerMoves` 675 — Перенос игрока на новый UUID (1.34): /rys player move .
+- `PlayerMoves` 694 — Перенос игрока на новый UUID (1.34): /rys player move .
 - `PlayerNames` 127 — Кого назвал оператор (1.34): ник или UUID, только из файлов на диске.
 
 **quest** (1)
@@ -198,7 +199,8 @@ Java: 149 файлов, 26834 строк. Модули gradle: `common`. Пер�
 - `RolesCacheTest` 48 — Кэш ролей: один вопрос поставщику на игрока, сброс по игроку и целиком, смена поставщика сбрасывает.
 - `RolesClientTest` 44 — Кольца колеса по роли с сервера (вопрос автора 23.11: «если у игрока нет ОП, кнопки не показываются?»).
 
-**player** (2)
+**player** (3)
+- `GameBansTest` 156 — Бан игры при переносе (1.34.2): срок и причина те же, у старого остаётся, без него не переезжает ничего.
 - `PlayerMovesDocExampleTest` 111 — Пример из docs/for-mods.md компилируется и работает: текст в документации тот же, что здесь между метками.
 - `PlayerMovesTest` 416 — План, конфликты, копия, повтор и файлы игры при переносе игрока.
 
