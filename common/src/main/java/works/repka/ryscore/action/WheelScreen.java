@@ -358,6 +358,8 @@ final class WheelScreen extends KeyedScreen {
             }
         }
         float cx = cx(), cy = cy();
+        float[] frame = WheelLayout.frame(cx, cy, R);
+        Draw.framed(g, frame[0], frame[1], frame[2], frame[3]);
         if (rings.size() > 1) ringTabs(g, t, cx, WheelLayout.tabsY(cy, R), mx, my);
         for (int i = 0; i < Ring.SECTORS; i++) sector(g, t, i, slots.get(i), cx, cy);
         for (int i = 0; i < Ring.SECTORS; i++) sectorContent(g, t, i, slots.get(i), cx, cy);

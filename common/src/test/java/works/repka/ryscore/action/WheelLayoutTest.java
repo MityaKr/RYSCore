@@ -138,6 +138,17 @@ class WheelLayoutTest {
         assertTrue(WheelLayout.tabsY(cy, R) - 2 >= 0, "вкладки на экране 640×400");
     }
 
+    /** Рамка для уведомлений закрывает вкладки колец, клавиши и подсказки, а сбоку и под колесом карточке остаётся место. */
+    @Test
+    void noticeFrameCoversTabsAndHint() {
+        float cy = 194;
+        float[] f = WheelLayout.frame(320, cy, R);
+        assertTrue(f[1] <= WheelLayout.tabsY(cy, R) - 2 && f[1] >= 46, "вкладки в рамке, над ними встаёт одна карточка: " + f[1]);
+        assertTrue(f[1] + f[3] >= cy + WheelLayout.hintOffset(R), "подсказки в рамке");
+        assertTrue(f[1] + f[3] + 2 + 58 <= 400, "высокая карточка помещается под колесом на 640×400");
+        assertTrue(f[0] - 2 >= 160 && 640 - f[0] - f[2] - 2 >= 160, "сбоку целая карточка");
+    }
+
     /** Строка подсказок не налезает на клавишу нижнего сектора. */
     @Test
     void hintClearsBottomSectorKey() {

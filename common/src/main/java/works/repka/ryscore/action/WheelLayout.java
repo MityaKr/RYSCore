@@ -126,6 +126,15 @@ final class WheelLayout {
         return keyRadius(r) + KEY_H / 2f + TABS_CLEAR + 9;
     }
 
+    /**
+     * Рамка колеса {@code {x, y, w, h}} для уведомлений (1.34.4): от вкладок колец до строки подсказок. Секторы рисуются
+     * дугами, сами в рамку окна не попадают, и уведомление по центру под боссбарами ложилось на вкладки.
+     */
+    static float[] frame(float cx, float cy, float r) {
+        float side = keyRadius(r) + KEY_H / 2f, top = tabsY(cy, r) - 2;
+        return new float[] {cx - side, top, side * 2, cy + hintOffset(r) + 6 - top};
+    }
+
     /** Угол знака подменю от середины сектора и шаг точек набора. */
     static final float MARK_DEG = 16, MARK_STEP_DEG = 3.5f;
 

@@ -99,6 +99,15 @@ class NoticeSpotTest {
         assertEquals(Kind.RIGHT, spot(view(Notices.Place.CENTER, 768, 432, frame, null), 80).kind());
     }
 
+    /** 1.34.4: колесо на 640×400, вкладки колец сверху на 73. Под боссбаром места нет, карточка уходит под колесо. */
+    @Test
+    void wheelTabsStayFree() {
+        Box wheel = new Box(219, 73, 202, 240);
+        assertEquals(Kind.ABOVE, spot(new View(Notices.Place.CENTER, 640, 400, wheel, null, 50, 10, 0, 2, "slate"), 46).kind());
+        assertEquals(Kind.BELOW, spot(new View(Notices.Place.CENTER, 640, 400, wheel, null, 50, 10, 29, 2, "slate"), 46).kind());
+        assertEquals(new Spot(Kind.RIGHT, 423, 640, 50, 160), spot(view(Notices.Place.RIGHT, 640, 400, wheel, null), 46));
+    }
+
     @Test
     void fullScreenWindow() {
         assertTrue(NoticeSpot.full(768, centered(768, 432, 600, 364), MIN), "карта на 1920×1080");
