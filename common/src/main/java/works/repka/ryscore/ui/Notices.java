@@ -17,6 +17,9 @@ import works.repka.ryscore.RYSCore;
  * уведомления семьи идут своей стопкой (по центру под боссбарами). Уведомление выезжает сверху вниз и уходит вверх. Ядро добавляет к этому вид по теме, паузу при наведении, клик и крестик в открытом окне,
  * клавишу мода в мире ({@link #press}), сводку для серии и свои звуки вместо шороха тоста игры.
  *
+ * <p>С 1.33, пока открыто окно семьи ({@link ScaledScreen}), карточки встают мимо его рамки ({@link NoticeSpot}), а если окно
+ * во весь экран, чужие неважные ждут в очереди ({@link NoticeHold}) и показываются, когда оно закроется.
+ *
  * <p>Моды друг о друге не знают: каждый отдаёт {@link Notice} со своим источником. Правило семьи: своих тостов
  * в других местах экрана моды не рисуют.
  */
@@ -35,6 +38,9 @@ public final class Notices {
     private static final long QUEST_SOUND_GAP = 1500;
     private static final List<NoticeToast> ACTIVE = new ArrayList<>();
     private static final List<String> PLAYED = new ArrayList<>();
+    /** Чужие неважные, пришедшие при открытом окне семьи во весь экран (1.33). */
+    private static final NoticeHold<NoticeToast> HELD = new NoticeHold<>();
+    private static final String MORE = "more";
     private static long lastQuestSound;
 
     private Notices() {}
@@ -52,6 +58,11 @@ public final class Notices {
             if (same.replace(notice)) return;
             // новое содержимое выше прежнего: старая карточка уходит, новая встаёт в колонку заново
             same.dismiss();
+        }
+        HELD.remove(notice.source, notice.id);
+        if (holds(notice)) {
+            HELD.add(notice.source, notice.id, notice.weight(), new NoticeToast(notice));
+            return;
         }
         if (notice.kind == Notice.Kind.CARD && notice.summaryTitle != null) {
             int limit = mc.getWindow().getHeight() < LOW_WINDOW ? 1 : CARDS_BEFORE_SUMMARY;
@@ -95,13 +106,15 @@ public final class Notices {
             mc.execute(() -> dismiss(source, id));
             return;
         }
+        HELD.remove(source, id);
         NoticeToast t = find(source, id);
         if (t != null) t.dismiss();
     }
 
-    /** Видно ли уведомление или ждёт ли оно места в колонке. */
+    /** Видно ли уведомление, ждёт ли оно места в колонке или закрытия окна. */
     public static boolean showing(String source, String id) {
         prune();
+        if (HELD.contains(source, id)) return true;
         NoticeToast t = find(source, id);
         return t != null && !t.leaving();
     }
@@ -168,6 +181,52 @@ public final class Notices {
         UiConfig.save();
     }
 
+    // --- придержанные, пока открыто окно во весь экран (1.33) ---
+
+    /** Открыто ли окно семьи, рядом с которым не встаёт даже узкая карточка. Ещё не нарисованное считается таким же. */
+    private static boolean covered() {
+        if (!(Minecraft.getInstance().screen instanceof ScaledScreen s)) return false;
+        if (!s.seenDrawn()) return true;
+        NoticeSpot.Box frame = s.seenFrame();
+        return frame != null && NoticeSpot.full(Minecraft.getInstance().getWindow().getGuiScaledWidth(), frame, (float) NoticeToast.gui(NoticeToast.NARROW));
+    }
+
+    private static boolean holds(Notice n) {
+        return !n.urgent() && covered() && Minecraft.getInstance().screen instanceof ScaledScreen s && !s.ownsNotice(n.source);
+    }
+
+    /**
+     * Карточка встала на экран или стоит на нём, а поверх открылось чужое окно: уходит без следа и ждёт в очереди; та, что
+     * уже показана больше чем наполовину, второй раз не придёт. Спрятанную самим модом ({@link Notice#hiddenWhen}) не трогаем.
+     */
+    static boolean pull(NoticeToast toast) {
+        if (toast.leaving() || !holds(toast.notice) || toast.hiddenNow()) return false;
+        ACTIVE.remove(toast);
+        if (!toast.mostlySeen()) HELD.add(toast.notice.source, toast.notice.id, toast.notice.weight(), NoticeToast.again(toast));
+        return true;
+    }
+
+    /** Каждый тик клиента (зовёт загрузчик): окно закрылось, придержанные показываются по порядку, свёрнутые одним числом. */
+    public static void clientTick() {
+        if (HELD.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            HELD.clear();
+            return;
+        }
+        if (covered()) return;
+        for (NoticeToast t : HELD.drain(t -> !t.hiddenNow())) {
+            // сводка уже сложена, карточка идёт обычным путём и может сложиться с соседними
+            if (t.notice.kind == Notice.Kind.SUMMARY || t.rang()) add(mc, t);
+            else show(t.notice);
+        }
+        int more = HELD.takeFolded();
+        if (more > 0) {
+            Notice.row(Notice.CORE, MORE).icon(Icons.Shape.BELL)
+                .title(net.minecraft.network.chat.Component.translatable("ryscore.notice.more", more).getString()).millis(3500).show();
+        }
+    }
+
     // --- для загрузчика ---
 
     private static long bossFrame = -1;
@@ -201,6 +260,41 @@ public final class Notices {
         return mc.getWindow().getGuiScaledWidth() - windowRight - NoticePlace.GAP;
     }
 
+    /** Кадр открытого окна семьи: рамка, место от окна и верх колонок. Нет окна или его рамка неизвестна: {@code null}. */
+    static NoticeSpot.@org.jetbrains.annotations.Nullable View view() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof ScaledScreen s) || s.seenFrame() == null) return null;
+        int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+        return new NoticeSpot.View(place(), sw, sh, s.seenFrame(), s.seenArea(), columnTop(Anchors.Corner.TOP_RIGHT, sh), columnTop(Anchors.Corner.TOP_LEFT, sh),
+            NoticePlace.base(bossBottom()), UiScale.pixels(), works.repka.ryscore.theme.ThemeManager.get().id);
+    }
+
+    /** Верх колонки в верхнем углу: под картой и табло. */
+    private static float columnTop(Anchors.Corner corner, int screenH) {
+        return NoticePlace.under((float) UiScale.toGui(Anchors.topInset(corner)), (float) UiScale.toGui(Anchors.occupied(corner)[1]), screenH);
+    }
+
+    /** Место уведомления мимо открытого окна: колонка сбоку, ряд над окном или под ним, место внутри или середина шапки. */
+    private static float[] besideWindow(NoticeToast n, NoticeSpot.Spot at, int screenW, int index, float vanillaX) {
+        List<NoticeToast> above = ACTIVE.stream().filter(t -> t != n && t.slot >= 0 && t.slot < index && t.onScreen())
+            .filter(t -> t.spot() != null && t.spot().kind() == at.kind()).sorted(java.util.Comparator.comparingInt(t -> t.slot)).toList();
+        int w = n.width(), h = n.height();
+        float[] before = new float[above.size()];
+        int[] heights = new int[above.size()];
+        int[][] column = new int[above.size()][];
+        for (int i = 0; i < above.size(); i++) {
+            NoticeToast t = above.get(i);
+            before[i] = t.width();
+            heights[i] = t.height();
+            column[i] = new int[] {t.slot, heights[i]};
+        }
+        // справа стоят и тосты игры: там места их колонки, иначе своя стопка
+        float target = at.kind() == NoticeSpot.Kind.RIGHT ? at.top() + NoticePlace.column(index, column)
+            : at.kind().row() ? at.top() : NoticePlace.stack(at.top(), heights);
+        float top = n.stackTo(index, target);
+        return new float[] {NoticeSpot.x(at, place(), screenW, w, before), NoticePlace.slide(top, h, NoticePlace.progress(screenW, w, vanillaX))};
+    }
+
     /** Нижний край уведомлений справа в единицах интерфейса или 0: указатель на место стоит ниже и под ними не прячется (1.31). */
     public static int bottomRight() {
         if (place() != Place.RIGHT) return 0;
@@ -221,9 +315,12 @@ public final class Notices {
     public static float[] toastAt(Toast toast, int screenW, int index, float x, float y) {
         Place place = place();
         boolean notice = toast instanceof NoticeToast;
+        if (toast instanceof NoticeToast n) {
+            NoticeSpot.Spot at = n.spot();
+            if (at != null) return besideWindow(n, at, screenW, index, x);
+        }
         if (place == Place.RIGHT) {
-            float base = NoticePlace.under((float) UiScale.toGui(Anchors.topInset(Anchors.Corner.TOP_RIGHT)),
-                (float) UiScale.toGui(Anchors.occupied(Anchors.Corner.TOP_RIGHT)[1]), Minecraft.getInstance().getWindow().getGuiScaledHeight());
+            float base = columnTop(Anchors.Corner.TOP_RIGHT, Minecraft.getInstance().getWindow().getGuiScaledHeight());
             if (!notice) return new float[] {x, y + base};
             NoticeToast n = (NoticeToast) toast;
             int[][] above = ACTIVE.stream().filter(t -> t != n && t.slot >= 0 && t.slot < index && t.onScreen())
@@ -369,7 +466,25 @@ public final class Notices {
         return t == null || !t.onScreen() ? null : t.bounds();
     }
 
+    /** Придержанные, пока открыто окно во весь экран: сколько ждёт целиком и сколько свернулось в число (1.33). */
+    public static int[] heldForTest() {
+        return new int[] {HELD.size(), HELD.folded()};
+    }
+
+    /** Где стоит уведомление у открытого окна семьи: {@code RIGHT, LEFT, ABOVE, BELOW, AREA, OVER} или пусто (1.33). */
+    public static String spotForTest(String source, String id) {
+        NoticeToast t = find(source, id);
+        return t == null || !t.onScreen() || t.spot() == null ? "" : t.spot().kind().name();
+    }
+
+    /** Рамка открытого окна семьи в единицах GUI игры (x, y, w, h) или null (1.33). */
+    public static float[] windowForTest() {
+        NoticeSpot.View v = view();
+        return v == null ? null : new float[] {v.frame().x(), v.frame().y(), v.frame().w(), v.frame().h()};
+    }
+
     public static void clearForTest() {
+        HELD.clear();
         for (NoticeToast t : List.copyOf(ACTIVE)) t.dismiss();
         Minecraft.getInstance().getToasts().clear();
         ACTIVE.clear();

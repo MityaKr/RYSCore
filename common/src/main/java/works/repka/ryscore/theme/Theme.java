@@ -278,6 +278,7 @@ public final class Theme {
             panel(g, x, y, w, h);
             return;
         }
+        Draw.framed(g, x, y, w, h);
         Draw.rect(g, x, y, w, h, c("sidebar.bg"));
         Draw.rect(g, x, y, 1, h, beveled() ? c("panel.bevel.light") : c("panel.border"));
     }

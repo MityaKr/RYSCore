@@ -66,8 +66,16 @@ public final class Notice {
 
     public enum ChipKind { XP, COIN, ITEM, RANDOM, CHOICE }
 
-    /** Кнопка карточки с кнопками: подпись (с клавишей, если она есть), главная ли, действие. */
-    public record Button(String label, boolean primary, Runnable action) {}
+    /**
+     * Кнопка карточки с кнопками: подпись (с клавишей, если она есть), главная ли, действие. {@code hint} (1.33) — что
+     * случится по нажатию, подсказкой при наведении; {@code null}, если подпись говорит сама.
+     */
+    public record Button(String label, boolean primary, Runnable action, @Nullable String hint) {
+        /** Без подсказки: подпись до 1.33, на ней собраны моды семьи. */
+        public Button(String label, boolean primary, Runnable action) {
+            this(label, primary, action, null);
+        }
+    }
 
     final String source, id;
     final Kind kind;
@@ -90,6 +98,7 @@ public final class Notice {
     @Nullable Supplier<String> timer;
     long millis;
     @Nullable BooleanSupplier alive, hidden;
+    @Nullable Boolean important;
     Sound sound = Sound.NONE;
     @Nullable IntFunction<String> summaryTitle;
     String summaryLine = "";
@@ -238,7 +247,12 @@ public final class Notice {
     }
 
     public Notice button(String label, boolean primary, Runnable action) {
-        this.buttons.add(new Button(label, primary, action));
+        return button(label, primary, action, null);
+    }
+
+    /** Кнопка с подсказкой при наведении (1.33): короткая фраза о том, что случится. */
+    public Notice button(String label, boolean primary, Runnable action, @Nullable String hint) {
+        this.buttons.add(new Button(label, primary, action, hint));
         return this;
     }
 
@@ -247,7 +261,12 @@ public final class Notice {
      * Клавиша отвечает на верхнее видимое уведомление с такой кнопкой, у любого мода.
      */
     public Notice accept(String label, Runnable action) {
-        Button b = new Button(label, true, action);
+        return accept(label, action, null);
+    }
+
+    /** «Принять» с подсказкой при наведении (1.33). */
+    public Notice accept(String label, Runnable action, @Nullable String hint) {
+        Button b = new Button(label, true, action, hint);
         this.buttons.add(b);
         this.accept = b;
         return this;
@@ -255,7 +274,12 @@ public final class Notice {
 
     /** Кнопка «Отказать» (1.14): обычная, с клавишей ядра ({@code Answers.DECLINE}, умолчание N). */
     public Notice decline(String label, Runnable action) {
-        Button b = new Button(label, false, action);
+        return decline(label, action, null);
+    }
+
+    /** «Отказать» с подсказкой при наведении (1.33). */
+    public Notice decline(String label, Runnable action, @Nullable String hint) {
+        Button b = new Button(label, false, action, hint);
         this.buttons.add(b);
         this.decline = b;
         return this;
@@ -292,6 +316,30 @@ public final class Notice {
     public Notice hiddenWhen(BooleanSupplier hidden) {
         this.hidden = hidden;
         return this;
+    }
+
+    /**
+     * Показать ли сразу, даже когда открыто чужое окно во весь экран (1.33). Без вызова важными считаются карточки с
+     * кнопками, со сроком ({@link #timer}, {@link #alive}), с ходом ({@link #progress}) и ошибки ({@link #bad}); остальные
+     * ждут, пока окно закроется. {@code important(true)} — игроку надо знать сейчас, {@code important(false)} — подождёт.
+     */
+    public Notice important(boolean important) {
+        this.important = important;
+        return this;
+    }
+
+    boolean urgent() {
+        if (important != null) return important;
+        return kind == Kind.BUTTONS || accept != null || decline != null || timer != null || alive != null || progress != null || bad;
+    }
+
+    /** Чем больше, тем позже придержанное уведомление сворачивается в «ещё N». */
+    int weight() {
+        return switch (kind) {
+            case BIG, SUMMARY, BUTTONS -> 2;
+            case CARD -> 1;
+            case ROW -> 0;
+        };
     }
 
     public Notice sound(Sound sound) {

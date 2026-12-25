@@ -170,6 +170,7 @@ public final class RYSCoreNeoForgeClient {
             KeyDefaults.apply();
             Actions.clientTick();
             Answers.clientTick();
+            Notices.clientTick();
         });
         // буква клавиши, закрывшей окно семьи, не печатается в поле окна под ним (1.29)
         bus.addListener(EventPriority.HIGHEST, (ScreenEvent.CharacterTyped.Pre e) -> {

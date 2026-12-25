@@ -129,6 +129,7 @@
   "ryscore.hud.pointer.off": "Off",
   "ryscore.pointer.m": "%s m",
   "ryscore.pointer.km": "%s km",
+  "ryscore.notice.more": "More notifications: %s",
   "ryscore.meters.title": "Machine meters",
   "ryscore.meters.of": "of %s %s",
   "ryscore.meters.click": "Click: show the place",

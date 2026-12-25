@@ -90,9 +90,22 @@ public final class Draw {
         Batch.quad(g, g.pose().last().pose(), x, y, x + w, y + h, u, v, u, v, argb, white.page());
     }
 
+    /** Мельче этого панель окна не бывает: кнопки и строки в рамку окна не идут. */
+    private static final float PANEL_MIN = 60;
+
+    /**
+     * Говорит ядру, что здесь стоит часть окна семьи (1.33): уведомления встают мимо неё. Панели, нарисованные через
+     * {@link #round}, {@link #roundBox}, {@link #bevel} и примитивы темы, ядро замечает само; звать нужно, только если окно
+     * нарисовано иначе (картинкой, заливкой {@link #rect}).
+     */
+    public static void framed(GuiGraphics g, float x, float y, float w, float h) {
+        if (w >= PANEL_MIN && h >= PANEL_MIN && g instanceof ScaledGraphics s) s.boxed(x, y, w, h);
+    }
+
     /** Скруглённый прямоугольник. Координаты и радиус в единицах GUI. */
     public static void round(GuiGraphics g, float x, float y, float w, float h, float radius, int argb) {
         if ((argb >>> 24) == 0 || w <= 0 || h <= 0) return;
+        if ((argb >>> 24) >= 0x40) framed(g, x, y, w, h);
         if (radius <= 0.01f) {
             rect(g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), argb);
             return;
@@ -252,6 +265,7 @@ public final class Draw {
     public static void bevel(GuiGraphics g, int x, int y, int w, int h, int fill, int light, int dark, int t, boolean inset) {
         int tl = inset ? dark : light;
         int br = inset ? light : dark;
+        framed(g, x, y, w, h);
         rect(g, x, y, w, h, fill);
         rect(g, x, y, w - t, t, tl);
         rect(g, x, y, t, h - t, tl);
@@ -265,6 +279,7 @@ public final class Draw {
      */
     public static void bevel(GuiGraphics g, float x, float y, float w, float h, int fill, int light, int dark, float t, boolean inset) {
         if (w <= 0 || h <= 0) return;
+        framed(g, x, y, w, h);
         double s = scale(g);
         float x0 = snap(x, s), y0 = snap(y, s), x1 = snap(x + w, s), y1 = snap(y + h, s);
         float tt = Math.max((float) (1 / s), snap(t, s));

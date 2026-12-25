@@ -30,7 +30,7 @@ final class NoticeToast implements Toast {
     /** Масштаб семьи для уведомлений, как у HUD, не ниже 75 %: полтора пикселя экрана в единице. */
     private static final double MIN_PIXELS = 1.5;
     /** Уже этого карточка рядом с окном не сужается. */
-    private static final float NARROW = 100;
+    static final float NARROW = 100;
     /** Строка текста и сколько их бывает (1.31): слово не обрывается, пока влезает в две. */
     private static final float LINE_H = 7.5f;
     private static final int LINES = 2;
@@ -56,9 +56,40 @@ final class NoticeToast implements Toast {
     private float top = -1, stackY = Float.NaN;
     private long stackAt;
     private final List<float[]> buttonHits = new ArrayList<>();
+    /** Место рядом с открытым окном семьи (1.33) и для какого кадра оно посчитано. */
+    private NoticeSpot.@org.jetbrains.annotations.Nullable View view;
+    private NoticeSpot.@org.jetbrains.annotations.Nullable Spot spot;
+    private NoticeSpot.@org.jetbrains.annotations.Nullable Kind spotKind;
+    private int spotCount = -1;
+    /** Ушло в очередь ядра: в колонке тостов игры от него осталось пустое место на время ухода. */
+    private boolean pulled;
+    private boolean silent;
 
     NoticeToast(Notice notice) {
         this.notice = notice;
+    }
+
+    /** Придержанное: сложенные карточки сводки на месте, второй раз не звенит, если уже показывалось. */
+    static NoticeToast again(NoticeToast from) {
+        NoticeToast t = new NoticeToast(from.notice);
+        t.count = from.count;
+        t.icons.addAll(from.icons);
+        t.silent = from.first != 0 || from.silent;
+        return t;
+    }
+
+    /** Показана ли уже больше чем наполовину: придерживать её незачем, игрок её видел. */
+    boolean mostlySeen() {
+        return elapsed * 2 >= notice.millis;
+    }
+
+    /** Уже звенело: показывается вторым разом тихо. */
+    boolean rang() {
+        return silent;
+    }
+
+    boolean hiddenNow() {
+        return notice.hidden != null && notice.hidden.getAsBoolean();
     }
 
     /** Новое содержимое с тем же ключом: время заново. @return поместилось ли оно в прежние места колонки */
@@ -66,6 +97,7 @@ final class NoticeToast implements Toast {
         int before = slotCount();
         notice = next;
         layout = null;
+        spotCount = -1;
         elapsed = 0;
         return slotCount() == before;
     }
@@ -84,7 +116,7 @@ final class NoticeToast implements Toast {
     }
 
     boolean leaving() {
-        return leaving || dismissed;
+        return leaving || dismissed || pulled;
     }
 
     /** Видна ли карточка сейчас (а не ждёт места в колонке). */
@@ -93,14 +125,33 @@ final class NoticeToast implements Toast {
     }
 
     /** Во сколько раз карточка крупнее единиц семьи: в маленьком окне масштаб не опускается ниже 75 %. */
-    private static float zoom() {
+    static float zoom() {
         double pixels = UiScale.pixels();
         return pixels < MIN_PIXELS ? (float) (MIN_PIXELS / pixels) : 1f;
     }
 
     /** Единицы карточки в единицы GUI игры. */
-    private static double gui(double units) {
+    static double gui(double units) {
         return UiScale.toGui(units * zoom());
+    }
+
+    /** Место рядом с открытым окном семьи или {@code null}, если такого окна нет. */
+    NoticeSpot.@org.jetbrains.annotations.Nullable Spot spot() {
+        NoticeSpot.View now = Notices.view();
+        if (spotCount == count && java.util.Objects.equals(now, view)) return spot;
+        view = now;
+        spotCount = count;
+        spot = now == null ? null : NoticeSpot.of(now, (float) gui(W), (float) gui(narrowest()), w -> Math.ceil(gui(layout(units(w)).h)));
+        NoticeSpot.Kind kind = spot == null ? null : spot.kind();
+        // другое место: карточка встаёт туда сразу, а не едет через окно
+        if (kind != spotKind) slot = -1;
+        spotKind = kind;
+        return spot;
+    }
+
+    /** Ширина в единицах GUI игры в единицах карточки. */
+    private static float units(double gui) {
+        return gui >= gui(W) - 0.01 ? W : (float) Math.floor(UiScale.fromGui(gui) / zoom());
     }
 
     /** Место карточки: подъезжает к {@code target} плавно, когда карточка выше ушла. */
@@ -166,14 +217,21 @@ final class NoticeToast implements Toast {
 
     /** Ширина карточки в её единицах: рядом с окном семьи уже, если так она встаёт справа от него (1.31). */
     private float wide() {
+        NoticeSpot.Spot at = spot();
+        if (at != null) return units(at.width());
         double free = Notices.freeRight();
         if (free == Double.MAX_VALUE) return W;
+        return NoticePlace.beside((float) Math.floor(UiScale.fromGui(free) / zoom()), W, narrowest());
+    }
+
+    /** Уже этого карточка не сужается: кнопкам нужен их ряд. */
+    private float narrowest() {
         float min = NARROW;
         if (notice.kind == Notice.Kind.BUTTONS) {
             min = 5 + 6 + (notice.timer == null ? 0 : timerW() + 4);
             for (Notice.Button b : notice.buttons) min += buttonWidth(b) + 3;
         }
-        return NoticePlace.beside((float) Math.floor(UiScale.fromGui(free) / zoom()), W, Math.max(NARROW, min));
+        return Math.min(W, Math.max(NARROW, min));
     }
 
     @Override
@@ -183,11 +241,15 @@ final class NoticeToast implements Toast {
 
     @Override
     public Visibility render(GuiGraphics g, ToastComponent component, long sinceVisible) {
+        if (pulled || Notices.pull(this)) {
+            pulled = true;
+            return Visibility.HIDE;
+        }
         long now = Util.getMillis();
         if (first == 0) {
             first = now;
             last = now;
-            Notices.playOnce(notice.sound);
+            if (!silent) Notices.playOnce(notice.sound);
         }
         long dt = Math.max(0, Math.min(250, now - last));
         last = now;
@@ -231,8 +293,26 @@ final class NoticeToast implements Toast {
         } finally {
             if (clip) g.disableScissor();
         }
+        if (hover && !gone) hint(g);
         if (gone) Notices.finished(this);
         return gone ? Visibility.HIDE : Visibility.SHOW;
+    }
+
+    /** Подсказка кнопки под курсором (1.33). Высота слоя выше соседних карточек, поэтому следующая в стопке её не закроет. */
+    private void hint(GuiGraphics g) {
+        float z = zoom(), lx = (float) (UiScale.mouseX() - UiScale.fromGui(gx)) / z, ly = (float) (UiScale.mouseY() - UiScale.fromGui(gy)) / z;
+        for (int i = 0; i < buttonHits.size() && i < notice.buttons.size(); i++) {
+            String hint = notice.buttons.get(i).hint();
+            if (hint == null || hint.isBlank() || !inside(buttonHits.get(i), lx, ly)) continue;
+            UiScale.render(g, s -> {
+                s.pose().pushPose();
+                // подсказка считает место от края экрана, а не от карточки
+                s.pose().translate(-UiScale.fromGui(gx), -UiScale.fromGui(gy), 0);
+                Kit.tooltip(s, ThemeManager.get(), List.of(hint.split("\n")), (int) Math.floor(UiScale.mouseX()), (int) Math.floor(UiScale.mouseY()));
+                s.pose().popPose();
+            });
+            return;
+        }
     }
 
     // --- раскладка ---
@@ -249,9 +329,12 @@ final class NoticeToast implements Toast {
     }
 
     private Layout layout() {
+        return layout(wide());
+    }
+
+    private Layout layout(float W) {
         Theme t = ThemeManager.get();
         double pixels = UiScale.pixels();
-        float W = wide();
         if (layout != null && t.id.equals(layoutTheme) && pixels == layoutPixels && count == layoutCount && W == layoutWide) return layout;
         layoutWide = W;
         layoutTheme = t.id;

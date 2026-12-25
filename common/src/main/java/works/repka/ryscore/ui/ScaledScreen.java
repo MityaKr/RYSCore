@@ -3,6 +3,7 @@ package works.repka.ryscore.ui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Экран семьи в собственном масштабе {@link UiScale}. Поля {@code width} и {@code height}, холст и координаты мыши
@@ -16,6 +17,9 @@ import net.minecraft.network.chat.Component;
 public abstract class ScaledScreen extends Screen {
     private int baseW = UiScale.BASE_W, baseH = UiScale.BASE_H;
     private boolean compactRule;
+    /** Рамка окна последнего кадра и место, которое назвало окно, в единицах GUI игры (1.33): читает {@link Notices}. */
+    private NoticeSpot.@Nullable Box seenFrame, seenArea;
+    private boolean seenDrawn;
 
     protected ScaledScreen(Component title) {
         super(title);
@@ -83,12 +87,53 @@ public abstract class ScaledScreen extends Screen {
 
     protected abstract void draw(GuiGraphics g, int mouseX, int mouseY, float partialTick);
 
+    /**
+     * Где внутри окна свободно для уведомлений (1.33): {@code {x, y, w, h}} в единицах этого экрана, например низ полотна
+     * карты. Ядро ставит туда карточку, только когда рядом с окном, над ним и под ним места нет. {@code null} (по умолчанию):
+     * ядро выбирает само, крайний случай это середина шапки, но не боковая панель. Спрашивается каждый кадр после {@link #draw}.
+     */
+    protected int @Nullable [] noticeArea() {
+        return null;
+    }
+
+    /**
+     * Относится ли уведомление источника {@link Notice#source()} к этому окну (1.33). Свои видны сразу, чужие неважные ждут,
+     * пока окно во весь экран открыто. По умолчанию свои те, чей источник назван так же, как мод окна.
+     */
+    protected boolean ownsNotice(String source) {
+        return NoticeHold.own(getClass().getName(), source);
+    }
+
+    final NoticeSpot.@Nullable Box seenFrame() {
+        return seenFrame;
+    }
+
+    final NoticeSpot.@Nullable Box seenArea() {
+        return seenArea;
+    }
+
+    /** Нарисовано ли окно хоть раз: до этого его размер неизвестен. */
+    final boolean seenDrawn() {
+        return seenDrawn;
+    }
+
+    private void remember(GuiGraphics scaled) {
+        seenFrame = scaled instanceof ScaledGraphics s ? s.frame() : null;
+        int[] a = noticeArea();
+        seenArea = a == null || a.length < 4 ? null
+            : new NoticeSpot.Box((float) UiScale.toGui(a[0]), (float) UiScale.toGui(a[1]), (float) UiScale.toGui(a[2]), (float) UiScale.toGui(a[3]));
+        seenDrawn = true;
+    }
+
     @Override
     public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         inScale(() -> {
             syncSize();
             int mx = (int) Math.floor(UiScale.mouseX()), my = (int) Math.floor(UiScale.mouseY());
-            UiScale.render(g, scaled -> draw(scaled, mx, my, partialTick));
+            UiScale.render(g, scaled -> {
+                draw(scaled, mx, my, partialTick);
+                remember(scaled);
+            });
         });
     }
 

@@ -15,6 +15,10 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class ScaledGraphics extends GuiGraphics {
     private final double pixels;
     private final Deque<int[]> scissors = new ArrayDeque<>();
+    /** Выше этого над холстом лежат списки, подсказки и окна-вопросы: к рамке окна они не относятся. */
+    private static final float POPUP_Z = 300;
+    private final float baseZ;
+    private NoticeSpot.Box frame;
 
     ScaledGraphics(GuiGraphics parent, double pixels) {
         super(Minecraft.getInstance(), Minecraft.getInstance().renderBuffers().bufferSource());
@@ -23,6 +27,36 @@ public final class ScaledGraphics extends GuiGraphics {
         pose().last().normal().set(parent.pose().last().normal());
         float k = (float) (pixels / Minecraft.getInstance().getWindow().getGuiScale());
         pose().scale(k, k, 1f);
+        baseZ = pose().last().pose().m32();
+    }
+
+    /**
+     * На холсте нарисована крупная панель (1.33): из них складывается рамка окна, рядом с которой встают уведомления.
+     * Прокручиваемое (внутри обрезки) и всплывающее не считается.
+     */
+    void boxed(float x, float y, float w, float h) {
+        if (!scissors.isEmpty()) return;
+        var m = pose().last().pose();
+        if (m.m32() - baseZ >= POPUP_Z || m.m01() != 0) return;
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        float sw = (float) (Minecraft.getInstance().getWindow().getWidth() / scale), sh = (float) (Minecraft.getInstance().getWindow().getHeight() / scale);
+        float x0 = Math.max(0, m.m00() * x + m.m30()), y0 = Math.max(0, m.m11() * y + m.m31());
+        float x1 = Math.min(sw, m.m00() * (x + w) + m.m30()), y1 = Math.min(sh, m.m11() * (y + h) + m.m31());
+        if (x1 <= x0 || y1 <= y0) return;
+        NoticeSpot.Box box = new NoticeSpot.Box(x0, y0, x1 - x0, y1 - y0);
+        frame = frame == null ? box : frame.union(box);
+    }
+
+    /** Рамка окна этого кадра в единицах GUI игры или {@code null}, если крупных панелей не было. */
+    NoticeSpot.Box frame() {
+        return frame;
+    }
+
+    /** Левый и правый край рамки в единицах текущей матрицы или {@code null}. */
+    float[] frameSpan() {
+        if (frame == null) return null;
+        var m = pose().last().pose();
+        return m.m00() == 0 ? null : new float[] {(frame.x() - m.m30()) / m.m00(), (frame.right() - m.m30()) / m.m00()};
     }
 
     @Override

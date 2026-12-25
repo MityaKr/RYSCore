@@ -600,22 +600,26 @@ public final class Kit {
     /**
      * Раскрытый список под кнопкой {@link #dropdown}: отметка у выбранного, счёт справа, прокрутка колесом.
      * Вызывать последним в кадре: список лежит поверх всего и его нажатия тоже. Клик мимо закрывает список.
-     * {@code listW} — ширина списка (не уже кнопки), {@code pick} получает номер выбранной строки.
+     * {@code listW} — наименьшая ширина списка: он не уже кнопки и растёт по самой длинной строке, но не шире окна (1.33).
+     * Строка, которой мало и этого, обрезается и при наведении показывает полный текст. {@code pick} получает номер строки.
      */
     public static void dropdownList(GuiGraphics g, Theme t, Hits hits, Dropdown d, List<Option> options, int selected, int listW, int mx, int my, IntConsumer pick) {
         if (!d.open) return;
         int sw = g.guiWidth(), sh = g.guiHeight();
-        int w = Math.min(Math.max(listW, d.w), sw - 8);
         int pad = 4;
+        float content = 0;
+        for (int i = 0; i < options.size(); i++) content = Math.max(content, optionWidth(options.get(i), i == selected));
+        int[] bounds = DropPlace.bounds(sw, g instanceof ScaledGraphics s ? s.frameSpan() : null, d.x, d.w);
+        int w = DropPlace.width(listW, d.w, content + pad * 2, bounds[0], bounds[1]);
         int full = Math.round(options.size() * DROP_ROW + pad * 2);
         int top = d.y + d.h + 3;
         int roomBelow = sh - 4 - top, roomAbove = d.y - 3 - 4;
         boolean below = full <= roomBelow || roomBelow >= roomAbove;
         int h = Math.min(full, below ? roomBelow : roomAbove);
         int y = below ? top : d.y - 3 - h;
-        // правый край по кнопке, если список шире; не за краем экрана
-        int x = w > d.w ? d.x + d.w - w : d.x;
-        x = Math.max(4, Math.min(x, sw - 4 - w));
+        // правый край по кнопке, если список шире; не за краем окна
+        int x = DropPlace.x(d.x, d.w, w, bounds[0], bounds[1]);
+        String cut = null;
         d.listX = x;
         d.listY = y;
         d.listW = w;
@@ -646,7 +650,9 @@ public final class Kit {
             float lx = rx + 4 + 6.5f + 4;
             float room = rx + rw - 4 - (countW > 0 ? countW + 6 : 0) - lx;
             Weight weight = sel ? Weight.SEMIBOLD : Weight.REGULAR;
-            Draw.label(g, Draw.ellipsize(o.label(), room, DROP_PX, weight), lx, ry + rh / 2f, DROP_PX, weight, fg);
+            String shown = Draw.ellipsize(o.label(), room, DROP_PX, weight);
+            Draw.label(g, shown, lx, ry + rh / 2f, DROP_PX, weight, fg);
+            if (!shown.equals(o.label()) && over(mx, my, rx, Math.round(ry), rw, rh) && over(mx, my, x, y, w, h)) cut = o.label();
             if (countW > 0) {
                 int cc = o.enabled() ? t.c("text.muted") : Draw.alpha(t.c("text.muted"), 0.5f);
                 Draw.label(g, o.count(), rx + rw - 4 - countW, ry + rh / 2f, 11.5f, Weight.REGULAR, cc);
@@ -663,6 +669,13 @@ public final class Kit {
         hits.unclip();
         g.disableScissor();
         g.pose().popPose();
+        if (cut != null) tooltip(g, t, List.of(cut), mx, my);
+    }
+
+    /** Ширина строки списка целиком: отметка, подпись, счёт и отступы, без полей самого списка. */
+    private static float optionWidth(Option o, boolean selected) {
+        float count = o.count().isEmpty() ? 0 : Draw.labelWidth(o.count(), 11.5f, Weight.REGULAR) + 6;
+        return 4 + 6.5f + 4 + Draw.labelWidth(o.label(), DROP_PX, selected ? Weight.SEMIBOLD : Weight.REGULAR) + count + 4 + 0.5f;
     }
 
     /** Рамка всплывающего блока (макет {@code .pop}): подложка боковой панели, рамка кнопки, мягкая тень. */

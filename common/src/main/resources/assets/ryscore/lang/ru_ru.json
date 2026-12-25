@@ -129,6 +129,7 @@
   "ryscore.hud.pointer.off": "Выключен",
   "ryscore.pointer.m": "%s м",
   "ryscore.pointer.km": "%s км",
+  "ryscore.notice.more": "Ещё уведомлений: %s",
   "ryscore.meters.title": "Счётчики машин",
   "ryscore.meters.of": "из %s %s",
   "ryscore.meters.click": "Щелчок: показать место",
