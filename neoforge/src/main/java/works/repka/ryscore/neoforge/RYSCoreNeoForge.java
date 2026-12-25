@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
@@ -31,6 +32,7 @@ import works.repka.ryscore.perm.Roles;
 import net.neoforged.neoforge.event.entity.player.PermissionsChangedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import works.repka.ryscore.migrate.Migrations;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -38,6 +40,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import works.repka.ryscore.flow.Meters;
 import works.repka.ryscore.flow.MetersNet;
+import works.repka.ryscore.player.PlayerMoveCommand;
+import works.repka.ryscore.player.PlayerMoves;
+import net.neoforged.neoforge.common.IOUtilities;
+import net.neoforged.neoforgespi.language.IModInfo;
 
 /**
  * Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
@@ -49,6 +55,7 @@ public final class RYSCoreNeoForge {
         meters(modBus);
         Migrations.loader(id -> ModList.get().isLoaded(id),
             id -> id.isEmpty() ? "" : ModList.get().getModContainerById(id).map(c -> c.getModInfo().getVersion().toString()).orElse(""));
+        PlayerMoves.loader(RYSCoreNeoForge::family, RYSCoreNeoForge::saveData);
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> RYSCore.server(e.getServer()));
         // после всех модов: их хранилища уже подняты в этом же событии; игроков сервер ещё не принимает
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ServerStartedEvent e) -> {
@@ -64,6 +71,7 @@ public final class RYSCoreNeoForge {
             // метки карты принадлежат миру: в одиночной игре следующий мир их не видит (1.24)
             works.repka.ryscore.map.ServerMarkers.clearAll();
             Meters.clearServer();
+            PlayerMoveCommand.serverStopped();
         });
         // роль в памяти ядра забывается при /op, /deop и выходе игрока (1.15)
         NeoForge.EVENT_BUS.addListener((PermissionsChangedEvent e) -> Roles.invalidate(e.getEntity().getUUID()));
@@ -73,6 +81,21 @@ public final class RYSCoreNeoForge {
         });
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         permissions();
+    }
+
+    /** Моды, которые стоят на ядре: те из них, кто переносить игрока не умеет, в итоге названы (1.34). */
+    private static Map<String, String> family() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (IModInfo mod : ModList.get().getMods()) {
+            if (mod.getDependencies().stream().anyMatch(d -> d.getModId().equals(RYSCore.MOD_ID))) out.put(mod.getModId(), mod.getDisplayName());
+        }
+        return out;
+    }
+
+    /** Данные всех измерений на диск; пишет их поток NeoForge, поэтому ждём его. */
+    private static void saveData(MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) level.getDataStorage().save();
+        IOUtilities.waitUntilIOWorkerComplete();
     }
 
     /**
@@ -123,9 +146,9 @@ public final class RYSCoreNeoForge {
     private static final SuggestionProvider<CommandSourceStack> STEPS = (c, b) ->
         SharedSuggestionProvider.suggest(Migrations.steps().stream().filter(s -> s.side() == Migrations.Side.SERVER).map(Migrations.Step::id), b);
 
-    /** {@code /rys migrate status | run <шаг> | undo <шаг>}: уровень 4, отчёт в чат и лог. */
+    /** {@code /rys migrate status | run <шаг> | undo <шаг>} и {@code /rys player …}: уровень 4, отчёт в чат и лог. */
     private static void commands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("rys")
+        dispatcher.register(Commands.literal("rys").then(PlayerMoveCommand.tree())
             .then(Commands.literal("migrate").requires(s -> s.hasPermission(4))
                 .then(Commands.literal("status").executes(c -> {
                     MinecraftServer server = c.getSource().getServer();

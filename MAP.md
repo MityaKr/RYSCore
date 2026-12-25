@@ -2,7 +2,7 @@
 
 Собрана `_shared/tools/make-map.py` 2026-12-25. Руками не править: после структурных правок пересобрать.
 
-Java: 141 файлов, 24927 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
+Java: 148 файлов, 26555 строк. Модули gradle: `common`. Переводы: `common/src/main/resources/assets/ryscore/lang/en_us.json`, `common/src/main/resources/assets/ryscore/lang/ru_ru.json`.
 Читать сначала: `CLAUDE.md`, `README.md`.
 
 ## Точки входа
@@ -11,11 +11,11 @@ Java: 141 файлов, 24927 строк. Модули gradle: `common`. Пер�
 - миксины: `neoforge/src/main/resources/ryscore.mixins.json`
 
 ## Папки
-- `common/` — 942 файлов
+- `common/` — 948 файлов
 - `docs/` — 2 файлов
 - `gradle/` — 2 файлов
 - `neoforge/` — 651 файлов
-- `repo/` — 860 файлов
+- `repo/` — 875 файлов
 
 ## `common/src/main/java` — пакет `works.repka.ryscore`
 
@@ -75,6 +75,13 @@ Java: 141 файлов, 24927 строк. Модули gradle: `common`. Пер�
 **perm** (2)
 - `Perms` 172 — Узлы прав сервера для модов семьи (1.14, план Essentials 5.1).
 - `Roles` 177 — Роли сервера для модов семьи (1.14, план Essentials 5.1): оператор, модератор, игрок.
+
+**player** (5)
+- `GameFiles` 192 — Файлы самой игры при переносе игрока (1.34): вещи и место, статистика, достижения.
+- `PlayerMoveCommand` 194 — /rys player move [replace] показывает, /rys player confirm переносит (1.34).
+- `PlayerMoveText` 103 — Слова команды переноса (1.34): ключи ryscore.player.* с английским запасом, как у /rys migrate.
+- `PlayerMoves` 532 — Перенос игрока на новый UUID (1.34): /rys player move .
+- `PlayerNames` 127 — Кого назвал оператор (1.34): ник или UUID, только из файлов на диске.
 
 **quest** (1)
 - `QuestsApi` 173 — Квесты для модов семьи (1.21): моды и машины двигают задания книги, не завися от RYSQuests.
@@ -190,6 +197,10 @@ Java: 141 файлов, 24927 строк. Модули gradle: `common`. Пер�
 - `RolesCacheTest` 48 — Кэш ролей: один вопрос поставщику на игрока, сброс по игроку и целиком, смена поставщика сбрасывает.
 - `RolesClientTest` 44 — Кольца колеса по роли с сервера (вопрос автора 23.11: «если у игрока нет ОП, кнопки не показываются?»).
 
+**player** (2)
+- `PlayerMovesDocExampleTest` 101 — Пример из docs/for-mods.md компилируется и работает: текст в документации тот же, что здесь между метками.
+- `PlayerMovesTest` 356 — План, конфликты, копия, повтор и файлы игры при переносе игрока.
+
 **rate** (1)
 - `RateSourceTest` 117
 
@@ -221,7 +232,7 @@ Java: 141 файлов, 24927 строк. Модули gradle: `common`. Пер�
 ## `neoforge/src/main/java` — пакет `works.repka.ryscore.neoforge`
 
 **(корень)** (2)
-- `RYSCoreNeoForge` 153 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
+- `RYSCoreNeoForge` 176 — Общая часть кора на обеих сторонах (1.11): знает запущенный сервер и запускает серверные шаги переезда с FTB.
 - `RYSCoreNeoForgeClient` 269 — Клиентская часть кора: темы перечитываются вместе с ресурсами, модам семьи делать ничего не нужно.
 
 **mixin** (6)
